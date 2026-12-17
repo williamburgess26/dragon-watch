@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { APP_VERSION } from '../src/version.js';
 
 const projectRoot = new URL('../', import.meta.url);
 
@@ -51,4 +52,9 @@ test('the page links the manifest, icon and service worker', () => {
   assert.equal(manifest.start_url, './');
   assert.match(updates, /\.register\('\.\/service-worker\.js'\)/);
   assert.match(main, /registerServiceWorker\(/);
+});
+
+test('the version in Settings matches the offline cache version', () => {
+  const source = readFileSync(new URL('service-worker.js', projectRoot), 'utf8');
+  assert.match(source, new RegExp(`CACHE_VERSION = 'dragon-watch-v${APP_VERSION}'`));
 });

@@ -7,7 +7,7 @@ import { createGame } from './game/game.js';
 import { markTipSeen, settleLoss, settleWin, toggleSetting } from './game/meta.js';
 import { canContinue, continueLevel } from './game/outcome.js';
 import { TUTORIAL_TIP, eventTip, levelTip } from './game/tips.js';
-import { showLevelComplete, showLevelIntro, showLevelLost, showPause, showTip } from './level-dialogs.js';
+import { showLevelComplete, showLevelIntro, showLevelLost, showPause, showResume, showTip } from './level-dialogs.js';
 import { createEffects } from './render/effects.js';
 
 /** session is main.js's shared state; loop.wake() restarts drawing; showMenu() opens the map. */
@@ -34,6 +34,21 @@ export function createLevelFlow({ session, ui, feedback, loop, showMenu, savePro
   }
 
   /** Level 1 guides the player until they have won it once. */
+  /** A level saved when the app closed mid-play: carry on, or leave it for the home screen. */
+  function offerResume(game, showHome) {
+    session.game = game;
+    session.effects = createEffects();
+    session.paused = true;
+    loop.wake();
+    showResume(ui, game, {
+      onContinue: resume,
+      onMap: () => {
+        showHome();
+        saveProgress(); // forgets the saved level
+      },
+    });
+  }
+
   function isTutorialLevel(level) {
     return level === 1 && !session.meta.seenTips.includes(TUTORIAL_TIP);
   }
@@ -118,5 +133,5 @@ export function createLevelFlow({ session, ui, feedback, loop, showMenu, savePro
     next();
   }
 
-  return { startLevel, pause, noteEvent, handleWin, handleLoss };
+  return { startLevel, offerResume, pause, noteEvent, handleWin, handleLoss };
 }

@@ -14,18 +14,26 @@ const TIME_LIMIT = 900; // seconds of game time before giving up on a level
 /** Plays one level to the end. Returns { status, hearts, seconds }. */
 export function playLevel(level, { thinkTime = THINK_TIME } = {}) {
   const game = createGame(level, RULES.startingCoins);
-  const eventRandom = createRandom(level);
+  const seconds = playGame(game, { thinkTime, random: createRandom(level) });
+  return { status: game.status, hearts: game.hearts, seconds: Math.round(seconds) };
+}
+
+/**
+ * Plays a game until it ends, or until stopWhen(game) is true (checked every frame).
+ * Returns the seconds of game time played.
+ */
+export function playGame(game, { thinkTime = THINK_TIME, random = createRandom(game.level), stopWhen = () => false } = {}) {
   let seconds = 0;
   let nextMove = thinkTime;
-  while (game.status === 'playing' && seconds < TIME_LIMIT) {
-    update(game, FRAME, eventRandom);
+  while (game.status === 'playing' && seconds < TIME_LIMIT && !stopWhen(game)) {
+    update(game, FRAME, random);
     game.events.length = 0;
     seconds += FRAME;
     if (seconds < nextMove) continue;
     nextMove += thinkTime;
     makeMove(game);
   }
-  return { status: game.status, hearts: game.hearts, seconds: Math.round(seconds) };
+  return seconds;
 }
 
 function makeMove(game) {

@@ -36,7 +36,7 @@ This folder is the starting point. The first draft is already rebuilt as a clean
     - Code is formatted consistently, Prettier style: 2-space indent, single quotes, semicolons.
 11. **Keep docs in step.** When a rule or the structure changes, update this brief and `README.md` in the same change.
     - Every file the game loads must be listed in `APP_FILES` in `service-worker.js` (`npm test` checks this).
-    - Every release that players should get bumps `CACHE_VERSION` in `service-worker.js`.
+    - Every release that players should get bumps `CACHE_VERSION` in `service-worker.js` and `APP_VERSION` in `src/version.js` together (a test checks they match).
 12. **Work in small steps.** Make one feature at a time, keep the game playable after each step, and say what changed.
 
 ## Project structure
@@ -58,7 +58,8 @@ src/level-flow.js   a level from start to finish: intro, tips, pause, restart, w
 src/loop.js         frame loop that runs only while something moves, then stops itself
 src/page-events.js  any button pressed, and the app being hidden
 src/updates.js      registers the service worker; spots a new version for the update banner
-src/storage.js      loads and saves progress in local storage (browser only)
+src/storage.js      loads and saves progress, and a level left mid-play, in local storage (browser only)
+src/version.js      APP_VERSION: shown in Settings, and a saved level only resumes in the same version
 src/ui.js           dialogs, queued toasts and the update banner (HTML)
 src/level-dialogs.js  intro (with the guided level 1 and "New!" tips), tip, pause, complete and lost dialogs
 src/menu/           home screens (HTML), shown between levels
@@ -68,7 +69,7 @@ src/menu/           home screens (HTML), shown between levels
   rewards-view.js   7-day sign-in calendar
   countdown.js      time left until tomorrow's spin and reward
   shop-view.js      booster bundles for coins, with how many you own; real-money items are stubs
-  settings-view.js  sound, music, vibration and colour symbol switches; start over
+  settings-view.js  sound, music, vibration and colour symbol switches; How to play; version; start over
   dom.js            element helpers, booster and coin pictures, reward wording
 src/game/           rules, no DOM
   config.js         all gameplay numbers, colours, paths, level settings
@@ -88,6 +89,7 @@ src/game/           rules, no DOM
   chests.js         chapters of 10 levels and their star chests
   outcome.js        after a level ends: continue for +1 heart, coins a loss keeps
   save-data.js      progress to save data and back; fills in or repairs anything broken
+  snapshot.js       a level in progress to save data and back, for resuming after the app closes
   game.js           game state, player actions, update loop
 src/sound/          sounds and vibrations, driven by game events
   sounds.js         sound recipes: lists of synthesised notes, no sound files
@@ -172,7 +174,7 @@ tests/              node:test tests for the rules and the offline file list
 - **Sign-in rewards:** claim once a day from `META.signInRewards`. Claiming on the next day moves along the 7 days, and after day 7 it starts again. Missing a day starts again at day 1. On opening the app, the rewards screen comes first if today's reward is unclaimed.
 - **Shop:** booster bundles for coins (`META.shop`). Real-money items (`isPurchase`) are stubs: they show "Purchases are not set up yet. Nothing was charged." and give nothing.
 - **Sound, music and vibration:** all start on. Switches are on the Settings screen (gear tab), and Sound and Music are also in the pause menu. Each game event in `EVENT_SOUNDS` (`src/sound/feedback.js`) plays a sound, and the big moments also vibrate. The same sound never repeats within 0.05 s, so rapid fire doesn't stack. Hits less than 0.6 s apart are a combo: each climbs a scale, up to an octave. Sounds are synthesised, so they work offline with nothing to cache. Vibration only works where the browser allows it (mostly Android). iPhone and iPad don't, so the switch is greyed out there with a note.
-- **Saving:** `meta` (progress and settings) is saved in local storage under `dragon-watch-save` as `{ version, meta }`. It is saved after a win, after any menu or dialog button, and when the app is hidden or closed, but only when something changed. A level in progress is not saved: reopening goes back to the map. Loading never fails: a missing, damaged or unknown-version save, or a bad field, falls back to the fresh value for just that part (`restoreMeta`). If the save format changes, raise `SAVE_VERSION` and convert old saves rather than dropping them.
+- **Saving:** `meta` (progress and settings) is saved in local storage under `dragon-watch-save` as `{ version, meta }`. It is saved after a win, after any menu or dialog button, and when the app is hidden or closed, but only when something changed. A running level that has been played is saved with it as `level: { appVersion, game }` (`src/game/snapshot.js`): shots in flight go back to their cannons, and crates flying up land in their slots. On opening, "Carry on level N?" offers it again. Back to map drops it, which costs nothing, like leaving a level. A level saved by another version is dropped, so an update never loads a level in an old shape. Loading never fails: a missing, damaged or unknown-version save, or a bad field, falls back to the fresh value for just that part (`restoreMeta`). If the save format changes, raise `SAVE_VERSION` and convert old saves rather than dropping them.
 - **Start over:** in Settings, after a confirm dialog. It clears all progress but keeps the settings (`freshStart`).
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
 
@@ -236,7 +238,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 3. **Difficulty and economy (done):** a capped difficulty curve with breather and boss levels, a playtest bot for levels 1–30, continue for +1 heart, and a lost level keeps half the coins it earned (decided).
 4. **Feel and juice (done):** a ring where a crate launches and where its cannon lands (with a soft thud), a white ring and a coin flying to the counter on every hit (the counter swells as coins land), combo pitch, the win screen counting up its coins, the dialogs popping in, the home screen fading in and its screens sliding in, and an original music loop (F major, 8 bars, 100 bpm) with its own switch. Music stops while the app is hidden.
 5. **Map and meta (done):** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery (towers, dunes and clouds either side of the game in the Home Screen app).
-6. **Housekeeping:** How to play and version in Settings, optional mid-level resume.
+6. **Housekeeping (done):** How to play (six numbered steps) and the version in Settings, and carrying on a level after the app was closed partway through.
 
 ## Acceptance checks
 

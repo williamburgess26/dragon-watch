@@ -1,4 +1,4 @@
-// The dialogs around a level: intro, "New!" tips, pause, level complete and level lost.
+// The dialogs around a level: intro, "New!" tips, pause, resume, level complete and level lost.
 // Each takes the UI, the game (read only) and what each button should do.
 
 import { RULES, STARS, levelKind } from './game/config.js';
@@ -50,6 +50,19 @@ export function showPause(ui, game, { settings, onContinue, onRestart, onToggleS
       { label: 'Restart', onClick: onRestart },
       { label: settings.isSoundOn ? 'Sound: on' : 'Sound: off', onClick: onToggleSound },
       { label: settings.isMusicOn ? 'Music: on' : 'Music: off', onClick: onToggleMusic },
+      { label: 'Back to map', onClick: onMap },
+    ],
+  });
+}
+
+/** After the app was closed mid-level. Leaving costs nothing, like going back to the map. */
+export function showResume(ui, game, { onContinue, onMap }) {
+  ui.showDialog({
+    title: `Carry on level ${game.level}?`,
+    message: 'You left this level partway through.',
+    details: [`${Math.round(progress(game) * 100)}% done`, describeHeartsLost(RULES.startingHearts - game.hearts)],
+    buttons: [
+      { label: 'Carry on', style: 'go', onClick: onContinue },
       { label: 'Back to map', onClick: onMap },
     ],
   });

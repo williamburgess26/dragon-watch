@@ -1,8 +1,20 @@
-// Settings: on/off switches for sound effects, music, vibration and colour symbols, and starting over.
+// Settings: on/off switches for sound effects, music, vibration and colour symbols,
+// How to play, the version number, and starting over.
 
 import { toggleSetting } from '../game/meta.js';
+import { APP_VERSION } from '../version.js';
 import { canVibrate } from '../sound/haptics.js';
 import { button, element } from './dom.js';
+
+// One short line per idea, in the order a new player meets them.
+const HOW_TO_PLAY = [
+  'Tap a crate to send it out the way its arrow points. It only goes if nothing is in its way.',
+  'Only the top crate of a stack can move. The pile has straight and diagonal arrows.',
+  'Each crate becomes a cannon that shoots dragon segments of its colour.',
+  'Clear every segment before a dragon reaches the girl. Each one that reaches her costs a heart.',
+  "Win with all 3 hearts for 3 stars. Stars fill each chapter's star chest.",
+  'Stuck? Wait a moment and a good crate glows. Boosters help too.',
+];
 
 const SWITCHES = [
   { name: 'isSoundOn', label: 'Sound effects', note: 'Crates, cannons, dragons and rewards.' },
@@ -21,9 +33,19 @@ export function buildSettingsPanel(context) {
   return element('section', { className: 'panel' }, [
     element('h2', { text: 'Settings' }),
     element('ul', { className: 'settings' }, SWITCHES.map((setting) => buildSwitchRow(setting, context))),
+    button('How to play', { onClick: () => showHowToPlay(context) }),
     element('p', { className: 'note', text: 'Your progress is saved on this device.' }),
     button('Start over', { className: 'danger', onClick: () => confirmStartOver(context) }),
+    element('p', { className: 'version', text: `Dragon Watch, version ${APP_VERSION}` }),
   ]);
+}
+
+function showHowToPlay({ ui }) {
+  ui.showDialog({
+    title: 'How to play',
+    steps: HOW_TO_PLAY,
+    buttons: [{ label: 'Got it', style: 'go', onClick: () => {} }],
+  });
 }
 
 function confirmStartOver({ ui, startOver }) {

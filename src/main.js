@@ -11,7 +11,7 @@ import { applyEvent, createEffects, hasActiveEffects, updateEffects } from './re
 import { hitTest } from './render/layout.js';
 import { createRenderer } from './render/renderer.js';
 import { createSound } from './sound/sound.js';
-import { createSaver, loadMeta } from './storage.js';
+import { createSaver, loadLevel, loadMeta } from './storage.js';
 import { createUi } from './ui.js';
 import { registerServiceWorker } from './updates.js';
 
@@ -49,9 +49,10 @@ const menu = createMenu({
 });
 const flow = createLevelFlow({ session, ui, feedback, loop, showMenu: () => menu.show(), saveProgress });
 
-/** Saves only when progress changed, so it is safe to call often. */
+/** Saves only when progress changed, so it is safe to call often. A running level is kept too. */
 function saveProgress() {
-  save(session.meta);
+  const isLevelOnScreen = !menu.isOpen() && session.game?.status === 'playing';
+  save(session.meta, isLevelOnScreen ? session.game : null);
 }
 
 /** A level is on screen and running: no menu, no dialog, not paused. */
@@ -120,7 +121,10 @@ function step(dt) {
 function boot(hotData) {
   if (hotData.meta) session.meta = hotData.meta;
   renderer.resize();
-  menu.show({ offerSignIn: true });
+  const showHome = () => menu.show({ offerSignIn: true });
+  const savedLevel = loadLevel();
+  if (savedLevel) flow.offerResume(savedLevel, showHome);
+  else showHome();
 }
 
 new ResizeObserver(() => {

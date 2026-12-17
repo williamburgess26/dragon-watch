@@ -69,3 +69,7 @@
 .dialog .tip strong { display: block; margin-bottom: 2px; font-size: 16px; }
 .dialog .tip p { margin: 0 0 10px; font-size: 14px; }
 .dialog .tip .badge { position: absolute; top: -11px; left: 12px; padding: 1px 9px; border-radius: 999px; background: #ff6b5b; color: #fff; font-size: 13px; font-weight: 800; }
+
+.dialog .steps { margin: 0 0 16px; padding-left: 22px; color: var(--card-ink); font-size: 15px; line-height: 1.35; text-align: left; }
+.dialog .steps li + li { margin-top: 8px; }
+.dialog .steps li::marker { color: #e08a12; font-weight: 800; }

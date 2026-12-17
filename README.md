@@ -8,8 +8,8 @@ A portrait colour-match puzzle game: tap arrow crates to free them, and they bec
 - **Difficulty:** levels get harder, then level off. Every 10th level is a boss and every 5th a calmer breather. Losing keeps half the coins you earned, and you can carry on once for 90 coins.
 - **Map:** the levels climb upward in chapters of 10, each ending on a boss. Earn 20 stars in a chapter to open its star chest.
 - **Music:** an original tune, made in code like the sound effects, so it needs no download and works offline. Switch it off in Settings or the pause menu.
-- **Help for new players:** a guided first level, a "New!" tip the first time each mechanic appears, a glowing hint when you're stuck, and colour symbols (switch them off in Settings).
-- **Progress** (levels, stars, coins, boosters, streaks, tips seen, settings) is saved on the device. The Home Screen app keeps its own save, separate from the same site open in a Safari tab, and removing the app from the Home Screen deletes it. **Start over** in Settings clears it.
+- **Help for new players:** How to play in Settings, a guided first level, a "New!" tip the first time each mechanic appears, a glowing hint when you're stuck, and colour symbols (switch them off in Settings).
+- **Progress** (levels, stars, coins, boosters, streaks, tips seen, settings) is saved on the device, and so is a level you leave partway through: reopening offers to carry on. The Home Screen app keeps its own save, separate from the same site open in a Safari tab, and removing the app from the Home Screen deletes it. **Start over** in Settings clears it.
 - **Not yet:** ads and real-money purchases are placeholders that never charge. Vibration only works on phones whose browser allows it (not iPhone or iPad).
 
 ## Put it on an iPad Home Screen

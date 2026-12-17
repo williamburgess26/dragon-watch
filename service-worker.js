@@ -1,7 +1,7 @@
 // Offline support: caches every file the game needs on install and serves them cache-first.
 // To release an update, bump CACHE_VERSION so phones and tablets fetch the new files.
 
-const CACHE_VERSION = 'dragon-watch-v13';
+const CACHE_VERSION = 'dragon-watch-v14';
 
 // Keep in step with the project files: tests/offline.test.js fails if one is missing.
 const APP_FILES = [
@@ -22,6 +22,7 @@ const APP_FILES = [
   './src/storage.js',
   './src/ui.js',
   './src/updates.js',
+  './src/version.js',
   './src/sound/feedback.js',
   './src/sound/haptics.js',
   './src/sound/music-score.js',
@@ -56,6 +57,7 @@ const APP_FILES = [
   './src/game/random-events.js',
   './src/game/rewards.js',
   './src/game/save-data.js',
+  './src/game/snapshot.js',
   './src/game/tips.js',
   './src/game/util.js',
   './src/render/board-view.js',

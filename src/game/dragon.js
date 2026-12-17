@@ -9,7 +9,7 @@ const PATHS = DRAGON_PATHS.map(buildPath);
  */
 export function createDragon(index, colors) {
   return {
-    path: PATHS[index],
+    path: dragonPath(index),
     head: DRAGON.startDistances[index],
     segments: colors.map((color) => ({ color, targeted: false })),
     fireTimer: 0,
@@ -18,6 +18,11 @@ export function createDragon(index, colors) {
     fireFrom: null,
     opacity: 1,
   };
+}
+
+/** Dragon 0 comes from the left, dragon 1 from the right. */
+export function dragonPath(index) {
+  return PATHS[index];
 }
 
 export function headPosition(dragon) {

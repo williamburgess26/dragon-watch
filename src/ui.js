@@ -20,14 +20,16 @@ export function createUi({ overlay, card, toast, banner }) {
    *   { countTo, before, after } to count up from 0, such as '+' 57 ' coins'
    * tip: optional { title, text } shown in a "New!" box, for a mechanic seen for the first time
    * pictures: optional elements, such as rewards, that pop in under the title
+   * steps: optional numbered lines of instructions, such as How to play
    */
-  function showDialog({ title, message, buttons, stars, details = [], tip, pictures = [] }) {
+  function showDialog({ title, message, buttons, stars, details = [], tip, pictures = [], steps = [] }) {
     const heading = createText('h2', title);
     const parts = [heading];
     if (stars) parts.push(createStarRow(stars.earned, stars.max));
     if (pictures.length) parts.push(createPictureRow(pictures));
     if (message) parts.push(createText('p', message));
     if (details.length) parts.push(createDetails(details));
+    if (steps.length) parts.push(createSteps(steps));
     if (tip) parts.push(createTip(tip));
     const buttonElements = buttons.map((button) => createButton(button, hideDialog));
     card.replaceChildren(...parts, ...buttonElements);
@@ -95,6 +97,13 @@ function createDetails(lines) {
   const list = document.createElement('ul');
   list.className = 'details';
   list.append(...lines.map((line) => (typeof line === 'string' ? createText('li', line) : createCounter(line))));
+  return list;
+}
+
+function createSteps(lines) {
+  const list = document.createElement('ol');
+  list.className = 'steps';
+  list.append(...lines.map((line) => createText('li', line)));
   return list;
 }
 
