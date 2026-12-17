@@ -1,8 +1,8 @@
-// Settings: on/off switches for sound effects and vibration.
+// Settings: on/off switches for sound effects and vibration, and starting over.
 
 import { toggleSetting } from '../game/meta.js';
 import { canVibrate } from '../sound/haptics.js';
-import { element } from './dom.js';
+import { button, element } from './dom.js';
 
 const SWITCHES = [
   { name: 'isSoundOn', label: 'Sound effects', note: 'Crates, cannons, dragons and rewards.' },
@@ -19,7 +19,20 @@ export function buildSettingsPanel(context) {
   return element('section', { className: 'panel' }, [
     element('h2', { text: 'Settings' }),
     element('ul', { className: 'settings' }, SWITCHES.map((setting) => buildSwitchRow(setting, context))),
+    element('p', { className: 'note', text: 'Your progress is saved on this device.' }),
+    button('Start over', { className: 'danger', onClick: () => confirmStartOver(context) }),
   ]);
+}
+
+function confirmStartOver({ ui, startOver }) {
+  ui.showDialog({
+    title: 'Start over?',
+    message: "This clears your levels, stars, coins, boosters and sign-in streak. It can't be undone.",
+    buttons: [
+      { label: 'Keep my progress', style: 'go', onClick: () => {} },
+      { label: 'Start over', style: 'retry', onClick: startOver },
+    ],
+  });
 }
 
 function buildSwitchRow(setting, { meta, feedback, refresh }) {

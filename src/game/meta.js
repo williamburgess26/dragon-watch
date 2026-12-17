@@ -20,6 +20,11 @@ export function createMeta() {
   };
 }
 
+/** A fresh start for Start over: all progress cleared, but sound and vibration choices kept. */
+export function freshStart(meta) {
+  return { ...createMeta(), settings: { ...meta.settings } };
+}
+
 /** Flips one on/off setting, for example 'isSoundOn'. */
 export function toggleSetting(meta, name) {
   meta.settings[name] = !meta.settings[name];

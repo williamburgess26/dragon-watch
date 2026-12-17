@@ -51,7 +51,8 @@ service-worker.js   offline cache (APP_FILES, CACHE_VERSION)
 icons/              Home Screen icons (generated, don't edit by hand)
 fonts/              self-hosted Fredoka woff2 and its licence
 tools/make-icons.js draws the icon and writes icons/*.png (pure Node)
-src/main.js         wiring: session, input, frame loop, event handling
+src/main.js         wiring: session, input, frame loop, event handling, when to save
+src/storage.js      loads and saves progress in local storage (browser only)
 src/ui.js           dialogs and toasts (HTML)
 src/level-dialogs.js  intro, pause, level complete and level lost dialogs
 src/menu/           home screens (HTML), shown between levels
@@ -75,12 +76,14 @@ src/game/           rules, no DOM
   events.js         emit(): how game code reports what happened
   meta.js           progress between levels: coins, boosters, stars, map, shop, settings
   rewards.js        daily spin and sign-in streak (dates passed in as YYYY-MM-DD)
+  save-data.js      progress to save data and back; fills in or repairs anything broken
   game.js           game state, player actions, update loop
 src/sound/          sounds and vibrations, driven by game events
   sounds.js         sound recipes: lists of synthesised notes, no sound files
   synth.js          plays recipes with the Web Audio API; starts on the first tap
   haptics.js        vibration patterns; only where the browser allows it
   feedback.js       which event plays which sound, settings, no rapid repeats
+  sound.js          sets up the synth and feedback for the page
 src/render/         drawing only
   layout.js         screen layout and tap hit-testing
   shapes.js         canvas primitives
@@ -136,7 +139,8 @@ tests/              node:test tests for the rules and the offline file list
 - **Sign-in rewards:** claim once a day from `META.signInRewards`. Claiming on the next day moves along the 7 days, and after day 7 it starts again. Missing a day starts again at day 1. On opening the app, the rewards screen comes first if today's reward is unclaimed.
 - **Shop:** booster bundles for coins (`META.shop`). Real-money items (`isPurchase`) are stubs: they show "Purchases are not set up yet. Nothing was charged." and give nothing.
 - **Sound and vibration:** both start on. Switches are on the Settings screen (gear tab), and Sound is also in the pause menu. Each game event in `EVENT_SOUNDS` (`src/sound/feedback.js`) plays a sound, and the big moments also vibrate. The same sound never repeats within 0.05 s, so rapid fire doesn't stack. Sounds are synthesised, so they work offline with nothing to cache. Vibration only works where the browser allows it (mostly Android). iPhone and iPad don't, so the switch is greyed out there with a note.
-- **Saving:** `meta` (including settings) lives in memory until step 7, so closing the app starts over.
+- **Saving:** `meta` (progress and settings) is saved in local storage under `dragon-watch-save` as `{ version, meta }`. It is saved after a win, after any menu or dialog button, and when the app is hidden or closed, but only when something changed. A level in progress is not saved: reopening goes back to the map. Loading never fails: a missing, damaged or unknown-version save, or a bad field, falls back to the fresh value for just that part (`restoreMeta`). If the save format changes, raise `SAVE_VERSION` and convert old saves rather than dropping them.
+- **Start over:** in Settings, after a confirm dialog. It clears all progress but keeps the sound and vibration choices (`freshStart`).
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
 
 ## Look (original)
@@ -180,7 +184,7 @@ tests/              node:test tests for the rules and the offline file list
 4. **Random events (done):** frozen dragon, jammed cannon.
 5. **Meta layer (done):** level map, daily spin, sign-in rewards and a shop. Ads and purchases are stubs.
 6. **Sound effects and haptics (done):** on/off switches in settings, and sound in the pause menu.
-7. **Save progress:** store it locally.
+7. **Save progress (done):** stored locally on the device, with Start over in Settings.
 
 ## Acceptance checks
 
@@ -191,3 +195,4 @@ tests/              node:test tests for the rules and the offline file list
 - A full cannon bar always shows "Need more cannon slots".
 - Shots never exceed segments, and progress reaches exactly 100% on a win.
 - Only a win changes saved progress, and stubbed purchases never grant anything.
+- Progress survives closing the app, and a damaged save still opens the game.

@@ -20,12 +20,15 @@ const SCREENS = {
   settings: { label: 'Settings', build: buildSettingsPanel, hasIcon: true },
 };
 
-/** getMeta and getToday are read on every render; onPlay(level) starts a level. */
-export function createMenu({ root, ui, feedback, getMeta, getToday, onPlay }) {
+/**
+ * getMeta() is read on every render, so it always shows the latest progress.
+ * onPlay(level) starts a level; onStartOver() replaces progress with a fresh start.
+ */
+export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver }) {
   let screen = 'map';
 
   function render() {
-    const context = { meta: getMeta(), today: getToday(), ui, feedback, refresh: render, play };
+    const context = { meta: getMeta(), today: getToday(), ui, feedback, refresh: render, play, startOver };
     const body = element('div', { className: 'menu-body' }, [SCREENS[screen].build(context)]);
     root.replaceChildren(buildTopBar(context), body);
     root.querySelector('.map-stop.current')?.scrollIntoView({ block: 'center' });
@@ -59,12 +62,24 @@ export function createMenu({ root, ui, feedback, getMeta, getToday, onPlay }) {
     render();
   }
 
+  function startOver() {
+    onStartOver();
+    open('map');
+  }
+
   function play(level) {
     root.hidden = true;
     onPlay(level);
   }
 
   return { show, isOpen: () => !root.hidden };
+}
+
+/** Today's local date as 'YYYY-MM-DD', for the daily spin and sign-in rewards. */
+function getToday() {
+  const now = new Date();
+  const twoDigits = (value) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;
 }
 
 function gearIcon() {

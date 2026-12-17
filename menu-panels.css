@@ -28,6 +28,7 @@
   box-shadow: 0 4px 0 #1f6fc4;
 }
 .panel > button.go { background: #4fb84a; box-shadow: 0 4px 0 #2f8a2f; }
+.panel > button.danger { background: #fff; color: #c9443a; box-shadow: 0 4px 0 #e2c9c4; border: 2px solid #f0b4ab; }
 .panel > button:disabled { background: #b8b2c8; box-shadow: 0 4px 0 #948daa; cursor: default; }
 
 /* ---------- daily spin ---------- */

@@ -1,16 +1,15 @@
-// Wires the game, renderer and UI together and runs the frame loop.
+// Wires the game, renderer, UI, sound and saving together and runs the frame loop.
 
 import { useBooster } from './game/boosters.js';
 import { createGame, tapCrate, tapSlot, update } from './game/game.js';
-import { createMeta, settleWin, toggleSetting } from './game/meta.js';
+import { freshStart, settleWin, toggleSetting } from './game/meta.js';
 import { showLevelComplete, showLevelIntro, showLevelLost, showPause } from './level-dialogs.js';
 import { createMenu } from './menu/menu.js';
 import { applyEvent, createEffects, updateEffects } from './render/effects.js';
 import { hitTest } from './render/layout.js';
 import { createRenderer } from './render/renderer.js';
-import { createFeedback } from './sound/feedback.js';
-import { vibrate } from './sound/haptics.js';
-import { createSynth } from './sound/synth.js';
+import { createSound } from './sound/sound.js';
+import { createSaver, loadMeta } from './storage.js';
 import { createUi } from './ui.js';
 
 const MAX_FRAME_SECONDS = 0.05; // avoids a huge jump after the tab was in the background
@@ -22,24 +21,22 @@ const ui = createUi({
   card: document.getElementById('dialog'),
   toast: document.getElementById('toast'),
 });
-const synth = createSynth();
-const feedback = createFeedback({
-  getSettings: () => session.meta.settings,
-  playNotes: synth.play,
-  vibrate,
-  now: () => performance.now() / 1000,
-});
+const feedback = createSound(() => session.meta.settings);
+const save = createSaver();
 const menu = createMenu({
   root: document.getElementById('menu'),
   ui,
   feedback,
   getMeta: () => session.meta,
-  getToday: today,
   onPlay: (level) => startLevel(level),
+  onStartOver: () => {
+    session.meta = freshStart(session.meta);
+    saveProgress();
+  },
 });
 
 const session = {
-  meta: createMeta(), // progress between levels; replaced by saved progress at boot
+  meta: loadMeta(), // progress between levels, saved on this device
   game: null,
   effects: createEffects(),
   paused: true,
@@ -91,6 +88,7 @@ function showMap() {
 
 function handleWin() {
   settleWin(session.meta, session.game);
+  saveProgress();
   const { level } = session.game;
   showLevelComplete(ui, session.game, {
     onNext: () => startLevel(level + 1),
@@ -99,11 +97,9 @@ function handleWin() {
   });
 }
 
-/** Today's local date as 'YYYY-MM-DD', for the daily spin and sign-in rewards. */
-function today() {
-  const now = new Date();
-  const twoDigits = (value) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;
+/** Saves only when progress changed, so it is safe to call often. */
+function saveProgress() {
+  save(session.meta);
 }
 
 /* ---------- input ---------- */
@@ -160,8 +156,8 @@ function frame(time) {
 
 /* ---------- start ---------- */
 
-function boot(saved) {
-  if (saved.meta) session.meta = saved.meta;
+function boot(hotData) {
+  if (hotData.meta) session.meta = hotData.meta;
   renderer.resize();
   menu.show({ offerSignIn: true });
   requestAnimationFrame(frame);
@@ -169,11 +165,17 @@ function boot(saved) {
 
 new ResizeObserver(() => renderer.resize()).observe(canvas);
 canvas.addEventListener('pointerdown', handleTap);
-// Audio may only start from a tap, so every tap tries until it's running.
-for (const type of ['pointerup', 'touchend', 'keydown']) window.addEventListener(type, synth.unlock);
-// Every button on the menus and dialogs clicks.
+// Every button on the menus and dialogs clicks. Buttons are also where progress changes
+// outside a level (spin, rewards, shop, settings), so it's saved after each one.
 document.querySelector('.game').addEventListener('click', (event) => {
-  if (event.target.closest('button')) feedback.play('tap');
+  if (!event.target.closest('button')) return;
+  feedback.play('tap');
+  saveProgress();
+});
+// Last chance to save when the app is closed or switched away from.
+window.addEventListener('pagehide', saveProgress);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveProgress();
 });
 window.addEventListener('keydown', handleKey);
 
