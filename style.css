@@ -93,7 +93,15 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   padding: 20px;
   background: #1a1730b8;
 }
-#overlay.open { display: grid; }
+#overlay.open { display: grid; animation: fade-in 0.2s ease-out; }
+#overlay.open .dialog { animation: card-in 0.28s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes card-in {
+  from { opacity: 0; scale: 0.85; }
+}
 
 .dialog {
   width: min(300px, 100%);

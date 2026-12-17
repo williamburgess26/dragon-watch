@@ -19,7 +19,7 @@ export function createMeta() {
     lastSpinDay: null, // 'YYYY-MM-DD' of the last daily spin
     signIn: { lastDay: null, streak: 0 }, // days claimed in a row
     seenTips: [], // ids of "New!" tips already shown, so each appears once
-    settings: { isSoundOn: true, isVibrationOn: true, showSymbols: true },
+    settings: { isSoundOn: true, isMusicOn: true, isVibrationOn: true, showSymbols: true },
   };
 }
 

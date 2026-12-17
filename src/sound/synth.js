@@ -1,13 +1,17 @@
-// Plays sound recipes (lists of notes from sounds.js) with the Web Audio API.
+// Plays sound recipes (lists of notes from sounds.js) and the music's notes with the
+// Web Audio API. Music goes through its own volume, so it can fade without the effects.
 
 const MASTER_VOLUME = 0.6;
 const ATTACK_SECONDS = 0.005; // a tiny fade-in avoids clicks
 const SILENT = 0.0001; // gain ramps can't reach exactly zero
 const NOISE_SECONDS = 1;
+const MUSIC_FADE_SECONDS = 0.15;
 
-export function createSynth() {
+/** onStateChange() runs when audio starts or stops, for example once the first tap unlocks it. */
+export function createSynth({ onStateChange = () => {} } = {}) {
   let context = null;
   let master = null;
+  let musicBus = null;
   let noise = null;
 
   /** Browsers only start audio from a tap, so this runs on taps until audio is running. */
@@ -19,24 +23,44 @@ export function createSynth() {
       master = context.createGain();
       master.gain.value = MASTER_VOLUME;
       master.connect(context.destination);
+      musicBus = context.createGain();
+      musicBus.gain.value = 0;
+      musicBus.connect(master);
       noise = createNoiseBuffer(context);
+      context.addEventListener('statechange', onStateChange);
     }
     if (context.state !== 'running') context.resume().catch(() => {});
   }
 
-  function play(notes) {
+  /** pitch multiplies every frequency, so one recipe can climb a scale. */
+  function play(notes, pitch = 1) {
     if (!context || context.state !== 'running') return;
     const now = context.currentTime;
-    for (const note of notes) playNote(note, now + (note.delay ?? 0));
+    for (const note of notes) playNote(transpose(note, pitch), now + (note.delay ?? 0));
   }
 
-  function playNote(note, startTime) {
+  function isRunning() {
+    return context?.state === 'running';
+  }
+
+  /** One music note at a time on the audio clock (seconds, as currentTime() gives). */
+  function playAt(note, time) {
+    if (isRunning()) playNote(note, time, musicBus);
+  }
+
+  /** 1 for full music volume, 0 for silent; fades so it never clicks. */
+  function setMusicLevel(level) {
+    if (!musicBus) return;
+    musicBus.gain.setTargetAtTime(level, context.currentTime, MUSIC_FADE_SECONDS / 3);
+  }
+
+  function playNote(note, startTime, output = master) {
     const endTime = startTime + note.duration;
     const envelope = context.createGain();
     envelope.gain.setValueAtTime(SILENT, startTime);
     envelope.gain.exponentialRampToValueAtTime(note.volume, startTime + ATTACK_SECONDS);
     envelope.gain.exponentialRampToValueAtTime(SILENT, endTime);
-    envelope.connect(master);
+    envelope.connect(output);
 
     const source = note.wave === 'noise' ? createNoiseSource(note, envelope) : createTone(note, envelope);
     sweep(source.frequencyParam, note, startTime, endTime);
@@ -63,7 +87,13 @@ export function createSynth() {
     return { node: source, frequencyParam: filter.frequency };
   }
 
-  return { unlock, play };
+  return { unlock, play, isRunning, playAt, setMusicLevel, currentTime: () => context?.currentTime ?? 0 };
+}
+
+function transpose(note, pitch) {
+  if (pitch === 1) return note;
+  const endFrequency = note.endFrequency && note.endFrequency * pitch;
+  return { ...note, frequency: note.frequency * pitch, endFrequency };
 }
 
 function sweep(param, note, startTime, endTime) {

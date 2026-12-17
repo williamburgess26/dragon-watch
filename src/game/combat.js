@@ -28,6 +28,7 @@ export function updateCannons(game, dt) {
     if (!cannon) return;
     if (cannon.arrivalTimer > 0) {
       cannon.arrivalTimer -= dt;
+      if (cannon.arrivalTimer <= 0) emit(game, 'cannon-ready', { ...slotPosition(index), color: cannon.color });
       return;
     }
 
@@ -115,5 +116,5 @@ function destroySegment(game, dragon, index, position) {
   game.coins += RULES.coinsPerSegment;
   game.coinsEarned += RULES.coinsPerSegment;
   emit(game, 'burst', { x: position.x, y: position.y, color: segment.color });
-  emit(game, 'segment-hit');
+  emit(game, 'segment-hit', { x: position.x, y: position.y, color: segment.color });
 }

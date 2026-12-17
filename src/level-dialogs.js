@@ -41,14 +41,15 @@ export function showTip(ui, tip, onClose) {
   });
 }
 
-export function showPause(ui, game, { isSoundOn, onContinue, onRestart, onToggleSound, onMap }) {
+export function showPause(ui, game, { settings, onContinue, onRestart, onToggleSound, onToggleMusic, onMap }) {
   ui.showDialog({
     title: 'Paused',
     message: `Level ${game.level}`,
     buttons: [
       { label: 'Continue', style: 'go', onClick: onContinue },
       { label: 'Restart', onClick: onRestart },
-      { label: isSoundOn ? 'Sound: on' : 'Sound: off', onClick: onToggleSound },
+      { label: settings.isSoundOn ? 'Sound: on' : 'Sound: off', onClick: onToggleSound },
+      { label: settings.isMusicOn ? 'Music: on' : 'Music: off', onClick: onToggleMusic },
       { label: 'Back to map', onClick: onMap },
     ],
   });
@@ -63,7 +64,7 @@ export function showLevelComplete(ui, game, { onNext, onReplay, onMap }) {
       stars === STARS.max
         ? 'Perfect rescue: not a scratch on her.'
         : 'She is safe. Replay without losing a heart for all three stars.',
-    details: [`+${coinsEarned} coins`, describeHeartsLost(RULES.startingHearts - hearts)],
+    details: [{ countTo: coinsEarned, before: '+', after: ' coins' }, describeHeartsLost(RULES.startingHearts - hearts)],
     buttons: [
       { label: 'Next level', style: 'go', onClick: onNext },
       { label: 'Replay', onClick: onReplay },

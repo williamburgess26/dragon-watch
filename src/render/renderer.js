@@ -5,6 +5,7 @@ import { progress } from '../game/game.js';
 import { drawBoard, drawFlyingCrates } from './board-view.js';
 import { drawBoosters } from './boosters-view.js';
 import { drawHud } from './hud.js';
+import { drawFlyingCoins, drawParticles, drawRings } from './juice.js';
 import { computeLayout, toScreen } from './layout.js';
 import { drawCannonBar } from './panel.js';
 import { drawDragon, drawField, drawGirl } from './scene.js';
@@ -50,9 +51,12 @@ export function createRenderer(canvas) {
     drawBoard(ctx, layout, game.grid, { shakes, blockers, hintCrate: game.hintCrate, clock, showSymbols });
     drawShots(game.shots);
     drawFlyingCrates(ctx, layout, game.flyingCrates, showSymbols);
-    drawParticles(effects.particles);
-    drawHud(ctx, layout, { level: game.level, progress: progress(game), coins: game.coins, speed });
+    drawParticles(ctx, layout, effects.particles);
+    drawRings(ctx, layout, effects.rings);
+    const { coinPulse } = effects;
+    drawHud(ctx, layout, { level: game.level, progress: progress(game), coins: game.coins, speed, coinPulse });
     drawUpcoming(ctx, layout, game.dragons, showSymbols);
+    drawFlyingCoins(ctx, layout, effects.coins);
   }
 
   function drawShots(shots) {
@@ -61,15 +65,6 @@ export function createRenderer(canvas) {
       const { x, y } = toScreen(layout, shot);
       circle(ctx, x, y, radius, { fill: COLORS[shot.color].fill, stroke: '#fff' });
     }
-  }
-
-  function drawParticles(particles) {
-    for (const particle of particles) {
-      const { x, y } = toScreen(layout, particle);
-      ctx.globalAlpha = Math.min(1, particle.life * 1.6);
-      circle(ctx, x, y, particle.size * layout.scale, { fill: particle.color });
-    }
-    ctx.globalAlpha = 1;
   }
 
   return { resize, draw, getLayout: () => layout };

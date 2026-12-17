@@ -65,7 +65,7 @@ src/menu/           home screens (HTML), shown between levels
   spin-view.js      daily prize wheel (SVG); the ad spin is a stub
   rewards-view.js   7-day sign-in calendar
   shop-view.js      booster bundles for coins; real-money items are stubs
-  settings-view.js  sound, vibration and colour symbol switches; start over
+  settings-view.js  sound, music, vibration and colour symbol switches; start over
   dom.js            element helpers, booster and coin pictures, reward wording
 src/game/           rules, no DOM
   config.js         all gameplay numbers, colours, paths, level settings
@@ -87,10 +87,12 @@ src/game/           rules, no DOM
   game.js           game state, player actions, update loop
 src/sound/          sounds and vibrations, driven by game events
   sounds.js         sound recipes: lists of synthesised notes, no sound files
-  synth.js          plays recipes with the Web Audio API; starts on the first tap
+  synth.js          plays recipes and music notes with the Web Audio API; starts on the first tap
+  music-score.js    the original background tune, written as note names
+  music.js          loops the tune, scheduled ahead on the audio clock
   haptics.js        vibration patterns; only where the browser allows it
   feedback.js       which event plays which sound, settings, no rapid repeats
-  sound.js          sets up the synth and feedback for the page
+  sound.js          sets up the synth, feedback and music for the page
 src/render/         drawing only
   layout.js         screen layout and tap hit-testing
   shapes.js         canvas primitives
@@ -101,7 +103,8 @@ src/render/         drawing only
   board-view.js     crate board and flying crates
   boosters-view.js  booster buttons, prices, freeze timer ring
   hud.js            pause, speed, coins, level, progress
-  effects.js        particles, shakes, blocker outline, hit flash (visual only)
+  effects.js        particles, rings, flying coins, shakes, blocker outline, hit flash (visual only)
+  juice.js          draws particles, rings and coins flying up to the counter
   renderer.js       draws a full frame
 tests/              node:test tests for the rules and the offline file list
   playtest-bot.js   a simple hint-following player, used by difficulty.test.js
@@ -162,7 +165,7 @@ tests/              node:test tests for the rules and the offline file list
 - **Daily spin:** one free spin per calendar day for a prize from `META.spinPrizes` (coins or a booster). "Watch an ad" is a stub that only shows a toast.
 - **Sign-in rewards:** claim once a day from `META.signInRewards`. Claiming on the next day moves along the 7 days, and after day 7 it starts again. Missing a day starts again at day 1. On opening the app, the rewards screen comes first if today's reward is unclaimed.
 - **Shop:** booster bundles for coins (`META.shop`). Real-money items (`isPurchase`) are stubs: they show "Purchases are not set up yet. Nothing was charged." and give nothing.
-- **Sound and vibration:** both start on. Switches are on the Settings screen (gear tab), and Sound is also in the pause menu. Each game event in `EVENT_SOUNDS` (`src/sound/feedback.js`) plays a sound, and the big moments also vibrate. The same sound never repeats within 0.05 s, so rapid fire doesn't stack. Sounds are synthesised, so they work offline with nothing to cache. Vibration only works where the browser allows it (mostly Android). iPhone and iPad don't, so the switch is greyed out there with a note.
+- **Sound, music and vibration:** all start on. Switches are on the Settings screen (gear tab), and Sound and Music are also in the pause menu. Each game event in `EVENT_SOUNDS` (`src/sound/feedback.js`) plays a sound, and the big moments also vibrate. The same sound never repeats within 0.05 s, so rapid fire doesn't stack. Hits less than 0.6 s apart are a combo: each climbs a scale, up to an octave. Sounds are synthesised, so they work offline with nothing to cache. Vibration only works where the browser allows it (mostly Android). iPhone and iPad don't, so the switch is greyed out there with a note.
 - **Saving:** `meta` (progress and settings) is saved in local storage under `dragon-watch-save` as `{ version, meta }`. It is saved after a win, after any menu or dialog button, and when the app is hidden or closed, but only when something changed. A level in progress is not saved: reopening goes back to the map. Loading never fails: a missing, damaged or unknown-version save, or a bad field, falls back to the fresh value for just that part (`restoreMeta`). If the save format changes, raise `SAVE_VERSION` and convert old saves rather than dropping them.
 - **Start over:** in Settings, after a confirm dialog. It clears all progress but keeps the settings (`freshStart`).
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
@@ -225,7 +228,7 @@ The plan, in batches. The decisions William made are noted where they apply.
    - Clearer coin counter, and a new page tagline.
 2. **Teaching and clarity (done):** guided level 1, "New!" cards for each mechanic, an idle hint, blocker highlight, upcoming-colour preview, waiting-cannon look, danger warnings, bigger hearts, colour-blind symbols (on by default, decided), booster explanations.
 3. **Difficulty and economy (done):** a capped difficulty curve with breather and boss levels, a playtest bot for levels 1–30, continue for +1 heart, and a lost level keeps half the coins it earned (decided).
-4. **Feel and juice:** launch and hit effects, coin fly-ups, combo pitch, win screen count-ups, screen transitions, and an original music loop with its own switch (decided).
+4. **Feel and juice (done):** a ring where a crate launches and where its cannon lands (with a soft thud), a white ring and a coin flying to the counter on every hit (the counter swells as coins land), combo pitch, the win screen counting up its coins, the dialogs popping in, the home screen fading in and its screens sliding in, and an original music loop (F major, 8 bars, 100 bpm) with its own switch. Music stops while the app is hidden.
 5. **Map and meta:** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery.
 6. **Housekeeping:** How to play and version in Settings, optional mid-level resume.
 

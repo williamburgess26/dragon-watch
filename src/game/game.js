@@ -83,7 +83,7 @@ export function tapCrate(game, col, row) {
   removeTopCrate(game.grid, crate);
   game.slots[slotIndex].cannon = createCannon(crate.color);
   game.flyingCrates.push({ crate, slotIndex, progress: 0 });
-  emit(game, 'crate-launched', { slotIndex });
+  emit(game, 'crate-launched', { slotIndex, crate });
   return 'launched';
 }
 

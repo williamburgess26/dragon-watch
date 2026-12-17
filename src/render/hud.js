@@ -4,10 +4,18 @@ import { circle, polygon, roundRect, text } from './shapes.js';
 
 const PALETTE = { button: '#fff8ec', buttonInk: '#3b4a8f', ink: '#2b1f3a', track: '#ffffffaa', fill: '#4fb84a', coin: '#ffc23d', coinEdge: '#c98a0f', pill: '#2b2f55cc' };
 
-export function drawHud(ctx, layout, { level, progress, coins, speed }) {
+const COIN_PILL = { right: 84, top: 52, width: 70, height: 26 }; // pixels from the top-right corner
+const COIN_PULSE_GROWTH = 0.18; // the pill swells this much as a flying coin lands
+
+/** Where the coin picture sits in the counter, for coins flying up to it. */
+export function coinIconCenter(layout) {
+  return { x: layout.width - COIN_PILL.right + 14, y: COIN_PILL.top + COIN_PILL.height / 2 };
+}
+
+export function drawHud(ctx, layout, { level, progress, coins, speed, coinPulse = 0 }) {
   drawPauseButton(ctx, layout.pauseButton);
   drawSpeedButton(ctx, layout.speedButton, speed);
-  drawCoins(ctx, layout, coins);
+  drawCoins(ctx, layout, coins, coinPulse);
   drawProgress(ctx, layout, level, progress);
 }
 
@@ -26,11 +34,19 @@ function drawSpeedButton(ctx, { x, y, width, height }, speed) {
   text(ctx, `x${speed}`, x + 50, mid + 1, { size: 16, color: PALETTE.buttonInk });
 }
 
-function drawCoins(ctx, layout, coins) {
-  const x = layout.width - 84;
-  roundRect(ctx, x, 52, 70, 26, 13, { fill: PALETTE.pill });
-  circle(ctx, x + 14, 65, 8, { fill: PALETTE.coin, stroke: PALETTE.coinEdge });
-  text(ctx, String(coins), x + 42, 66, { size: 14, color: '#fff' });
+function drawCoins(ctx, layout, coins, pulse) {
+  const { width, height, top } = COIN_PILL;
+  const x = layout.width - COIN_PILL.right;
+  const middle = { x: x + width / 2, y: top + height / 2 };
+  ctx.save();
+  ctx.translate(middle.x, middle.y);
+  ctx.scale(1 + pulse * COIN_PULSE_GROWTH, 1 + pulse * COIN_PULSE_GROWTH);
+  ctx.translate(-middle.x, -middle.y);
+  roundRect(ctx, x, top, width, height, height / 2, { fill: PALETTE.pill });
+  const icon = coinIconCenter(layout);
+  circle(ctx, icon.x, icon.y, 8, { fill: PALETTE.coin, stroke: PALETTE.coinEdge });
+  text(ctx, String(coins), x + 42, icon.y + 1, { size: 14, color: '#fff' });
+  ctx.restore();
 }
 
 function drawProgress(ctx, layout, level, progress) {

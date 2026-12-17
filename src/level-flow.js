@@ -64,17 +64,19 @@ export function createLevelFlow({ session, ui, feedback, loop, showMenu, savePro
   function pause() {
     session.paused = true;
     showPause(ui, session.game, {
-      isSoundOn: session.meta.settings.isSoundOn,
+      settings: session.meta.settings,
       onContinue: resume,
       onRestart: restart,
-      onToggleSound: toggleSound,
+      onToggleSound: () => toggle('isSoundOn'),
+      onToggleMusic: () => toggle('isMusicOn'),
       onMap: showMap,
     });
   }
 
-  function toggleSound() {
-    toggleSetting(session.meta, 'isSoundOn');
+  function toggle(name) {
+    toggleSetting(session.meta, name);
     feedback.play('toggle');
+    feedback.syncMusic();
     pause(); // shows the dialog again with the new label
   }
 

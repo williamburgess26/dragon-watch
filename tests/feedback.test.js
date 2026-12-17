@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EVENT_SOUNDS, createFeedback } from '../src/sound/feedback.js';
+import { EVENT_SOUNDS, comboPitch, createFeedback } from '../src/sound/feedback.js';
 import { VIBRATIONS } from '../src/sound/haptics.js';
 import { SOUNDS } from '../src/sound/sounds.js';
 
@@ -74,4 +74,24 @@ test('the same sound repeated within a moment plays once', () => {
   record.time += 0.1;
   feedback.play('shot');
   assert.equal(record.notes.length, 3);
+});
+
+test('quick hits in a row climb in pitch, and a pause starts the combo again', () => {
+  const pitches = [];
+  const record = { time: 0 };
+  const feedback = createFeedback({
+    getSettings: () => ({ isSoundOn: true, isVibrationOn: false }),
+    playNotes: (_, pitch) => pitches.push(pitch),
+    vibrate: () => {},
+    now: () => record.time,
+  });
+  for (let i = 0; i < 3; i++) {
+    feedback.handleEvent({ type: 'segment-hit' });
+    record.time += 0.3;
+  }
+  record.time += 2;
+  feedback.handleEvent({ type: 'segment-hit' });
+  assert.deepEqual(pitches, [1, comboPitch(1), comboPitch(2), 1]);
+  assert.ok(comboPitch(1) > 1 && comboPitch(2) > comboPitch(1));
+  assert.equal(comboPitch(50), 2, 'tops out an octave up');
 });

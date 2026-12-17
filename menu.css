@@ -9,6 +9,12 @@
   color: var(--card-ink);
 }
 .menu[hidden] { display: none; }
+.menu:not([hidden]) { animation: fade-in 0.25s ease-out; }
+.menu-body.entering > * { animation: panel-in 0.22s ease-out; }
+
+@keyframes panel-in {
+  from { opacity: 0; translate: 0 10px; }
+}
 
 .menu button { font: 700 16px var(--font); cursor: pointer; }
 .menu button:focus-visible { outline: 3px solid var(--card-ink); outline-offset: 2px; }

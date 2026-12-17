@@ -1,4 +1,4 @@
-// Settings: on/off switches for sound effects, vibration and colour symbols, and starting over.
+// Settings: on/off switches for sound effects, music, vibration and colour symbols, and starting over.
 
 import { toggleSetting } from '../game/meta.js';
 import { canVibrate } from '../sound/haptics.js';
@@ -6,6 +6,7 @@ import { button, element } from './dom.js';
 
 const SWITCHES = [
   { name: 'isSoundOn', label: 'Sound effects', note: 'Crates, cannons, dragons and rewards.' },
+  { name: 'isMusicOn', label: 'Music', note: 'A light tune on the menus and in levels.' },
   {
     name: 'isVibrationOn',
     label: 'Vibration',
@@ -49,6 +50,7 @@ function buildSwitchRow(setting, { meta, feedback, refresh }) {
   toggle.addEventListener('click', () => {
     toggleSetting(meta, name);
     feedback.play('toggle'); // heard or felt only when the switch was turned on
+    feedback.syncMusic();
     refresh();
   });
   const text = element('div', { className: 'setting-text' }, [

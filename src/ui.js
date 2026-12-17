@@ -3,6 +3,8 @@
 
 const TOAST_TIME_MS = 1100;
 const TOAST_GAP_MS = 180; // lets one toast fade before the next appears
+const COUNT_UP_DELAY_MS = 450; // lets the first star land first
+const COUNT_UP_MS = 800;
 const MAX_WAITING_TOASTS = 2; // older ones are dropped so messages never lag far behind
 const STAR_POINTS = '12,1.5 15.1,8.3 22.5,9 16.9,14 18.5,21.3 12,17.6 5.5,21.3 7.1,14 1.5,9 8.9,8.3';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -14,7 +16,8 @@ export function createUi({ overlay, card, toast, banner }) {
   /**
    * buttons: [{ label, style: 'go' | 'retry' | 'plain', onClick }]
    * stars: optional { earned, max } for the level-complete screen
-   * details: optional short lines under the message, such as coins earned
+   * details: optional short lines under the message. A line can be text, or
+   *   { countTo, before, after } to count up from 0, such as '+' 57 ' coins'
    * tip: optional { title, text } shown in a "New!" box, for a mechanic seen for the first time
    */
   function showDialog({ title, message, buttons, stars, details = [], tip }) {
@@ -89,8 +92,23 @@ function createButton({ label, style = 'plain', onClick }, hideDialog) {
 function createDetails(lines) {
   const list = document.createElement('ul');
   list.className = 'details';
-  list.append(...lines.map((line) => createText('li', line)));
+  list.append(...lines.map((line) => (typeof line === 'string' ? createText('li', line) : createCounter(line))));
   return list;
+}
+
+/** A line whose number counts up after the stars have popped in. */
+function createCounter({ countTo, before = '', after = '' }) {
+  const line = createText('li', `${before}${countTo}${after}`);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || countTo <= 0) return line;
+  line.textContent = `${before}0${after}`;
+  const start = performance.now() + COUNT_UP_DELAY_MS;
+  const tick = (time) => {
+    const t = Math.min(1, Math.max(0, (time - start) / COUNT_UP_MS));
+    line.textContent = `${before}${Math.round(countTo * t)}${after}`;
+    if (t < 1 && line.isConnected) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  return line;
 }
 
 function createTip({ title, text }) {

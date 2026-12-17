@@ -27,9 +27,12 @@ const SCREENS = {
 export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver }) {
   let screen = 'map';
 
-  function render() {
-    const context = { meta: getMeta(), today: getToday(), ui, feedback, refresh: render, play, startOver };
-    const body = element('div', { className: 'menu-body' }, [SCREENS[screen].build(context)]);
+  /** isNewScreen slides the panel in; a refresh of the same screen (a switch, a claim) doesn't. */
+  function render({ isNewScreen = false } = {}) {
+    const refresh = () => render();
+    const context = { meta: getMeta(), today: getToday(), ui, feedback, refresh, play, startOver };
+    const className = isNewScreen ? 'menu-body entering' : 'menu-body';
+    const body = element('div', { className }, [SCREENS[screen].build(context)]);
     root.replaceChildren(buildTopBar(context), body);
     root.querySelector('.map-stop.current')?.scrollIntoView({ block: 'center' });
   }
@@ -51,7 +54,7 @@ export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver })
 
   function open(name) {
     screen = name;
-    render();
+    render({ isNewScreen: true });
   }
 
   /** Shows the home screen. On opening the app, an unclaimed sign-in reward comes first. */
@@ -59,7 +62,7 @@ export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver })
     const isRewardDue = signInRewardDue(getMeta(), getToday()) !== null;
     screen = offerSignIn && isRewardDue ? 'rewards' : 'map';
     root.hidden = false;
-    render();
+    render({ isNewScreen: true });
   }
 
   function startOver() {
