@@ -4,6 +4,7 @@
 import { FIELD, GRID, SLOTS } from '../game/config.js';
 
 const BOARD_PADDING = 12;
+const LAYER_LIFT = 0.3; // share of a cell each crate layer is drawn above the one below
 
 export function computeLayout(width, height) {
   const scale = width;
@@ -11,10 +12,13 @@ export function computeLayout(width, height) {
   const slotBarHeight = SLOTS.barHeight * scale;
   const boardTop = fieldHeight + slotBarHeight;
   const boardHeight = Math.max(0, height - boardTop);
+  // Leave headroom above the top row for raised layers.
+  const pileRows = GRID.rows + (GRID.maxLayers - 1) * LAYER_LIFT;
   const cell = Math.max(
     0,
-    Math.min((width - 2 * BOARD_PADDING) / GRID.cols, (boardHeight - 2 * BOARD_PADDING) / GRID.rows),
+    Math.min((width - 2 * BOARD_PADDING) / GRID.cols, (boardHeight - 2 * BOARD_PADDING) / pileRows),
   );
+  const headroom = (GRID.maxLayers - 1) * LAYER_LIFT * cell;
 
   return {
     width,
@@ -31,8 +35,9 @@ export function computeLayout(width, height) {
       top: boardTop,
       height: boardHeight,
       cell,
+      lift: LAYER_LIFT * cell,
       x: (width - cell * GRID.cols) / 2,
-      y: boardTop + (boardHeight - cell * GRID.rows) / 2,
+      y: boardTop + (boardHeight - cell * pileRows) / 2 + headroom,
     },
     pauseButton: { x: 30, y: 30, radius: 20 },
     speedButton: { x: width - 84, y: 12, width: 70, height: 34 },
@@ -47,13 +52,14 @@ export function slotCenter(layout, index) {
   return { x: (layout.width * (index + 0.5)) / SLOTS.kinds.length, y: layout.slotBar.centerY };
 }
 
-export function cellRect(layout, col, row) {
-  const { x, y, cell } = layout.board;
-  return { x: x + col * cell, y: y + row * cell, size: cell };
+/** Where a crate on this layer is drawn: each layer sits a little higher than the one below. */
+export function cellRect(layout, col, row, layer = 0) {
+  const { x, y, cell, lift } = layout.board;
+  return { x: x + col * cell, y: y + row * cell - layer * lift, size: cell };
 }
 
-/** Returns { type: 'pause' | 'speed' | 'slot' | 'crate', ... } or null. */
-export function hitTest(layout, x, y) {
+/** Returns { type: 'pause' | 'speed' | 'slot' | 'crate', ... } or null. Reads the grid, never changes it. */
+export function hitTest(layout, x, y, grid) {
   const pause = layout.pauseButton;
   if (Math.hypot(x - pause.x, y - pause.y) <= pause.radius + 8) return { type: 'pause' };
 
@@ -67,10 +73,17 @@ export function hitTest(layout, x, y) {
     return { type: 'slot', index: Math.floor(x / (layout.width / SLOTS.kinds.length)) };
   }
 
-  const { x: boardX, y: boardY, cell } = layout.board;
-  const col = Math.floor((x - boardX) / cell);
-  const row = Math.floor((y - boardY) / cell);
-  if (col >= 0 && col < GRID.cols && row >= 0 && row < GRID.rows) return { type: 'crate', col, row };
+  return hitCrate(layout, x, y, grid);
+}
 
+/** Checks the highest layer first, so a tap lands on the raised crate the player sees. */
+function hitCrate(layout, x, y, grid) {
+  const { x: boardX, y: boardY, cell, lift } = layout.board;
+  const col = Math.floor((x - boardX) / cell);
+  for (let layer = GRID.maxLayers - 1; layer >= 0; layer--) {
+    const row = Math.floor((y + layer * lift - boardY) / cell);
+    const isTopCrateHere = col >= 0 && col < GRID.cols && grid[row]?.[col]?.length === layer + 1;
+    if (isTopCrateHere) return { type: 'crate', col, row };
+  }
   return null;
 }

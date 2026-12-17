@@ -3,7 +3,7 @@
 // The UI calls the actions and `update`, then reads `game.events` (see events.js).
 
 import { DRAGON, GIRL, RULES, SLOTS } from './config.js';
-import { canLeave } from './board.js';
+import { canLeave, removeTopCrate, topCrate } from './board.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
 import { createDragon, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
 import { emit } from './events.js';
@@ -35,9 +35,9 @@ export function progress(game) {
 
 /* ---------- player actions ---------- */
 
-/** Returns 'none' | 'blocked' | 'no-slot' | 'launched'. */
+/** Taps the top crate of a cell. Returns 'none' | 'blocked' | 'no-slot' | 'launched'. */
 export function tapCrate(game, col, row) {
-  const crate = game.grid[row]?.[col];
+  const crate = topCrate(game.grid, col, row);
   if (!crate || game.status !== 'playing') return 'none';
 
   if (!canLeave(game.grid, crate)) {
@@ -52,7 +52,7 @@ export function tapCrate(game, col, row) {
     return 'no-slot';
   }
 
-  game.grid[row][col] = null;
+  removeTopCrate(game.grid, crate);
   game.slots[slotIndex].cannon = createCannon(crate.color);
   game.flyingCrates.push({ crate, slotIndex, progress: 0 });
   return 'launched';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canLeave } from '../src/game/board.js';
+import { allCrates, canLeave, isUncovered } from '../src/game/board.js';
 import { DRAGON, RULES } from '../src/game/config.js';
 import { createGame, tapCrate, update } from '../src/game/game.js';
 import { createRandom } from '../src/game/util.js';
@@ -11,8 +11,8 @@ function newGame(seed = 7) {
   return createGame(1, RULES.startingCoins, createRandom(seed));
 }
 
-function allCrates(game) {
-  return game.grid.flat().filter(Boolean);
+function crates(game) {
+  return allCrates(game.grid);
 }
 
 function run(game, seconds) {
@@ -21,17 +21,17 @@ function run(game, seconds) {
 
 test('a blocked crate stays on the board', () => {
   const game = newGame();
-  const blocked = allCrates(game).find((crate) => !canLeave(game.grid, crate));
+  const blocked = crates(game).find((crate) => isUncovered(game.grid, crate) && !canLeave(game.grid, crate));
   assert.ok(blocked, 'expected at least one blocked crate');
   assert.equal(tapCrate(game, blocked.col, blocked.row), 'blocked');
-  assert.equal(game.grid[blocked.row][blocked.col], blocked);
+  assert.ok(game.grid[blocked.row][blocked.col].includes(blocked));
 });
 
 test('a free crate becomes a cannon in the first open slot', () => {
   const game = newGame();
-  const free = allCrates(game).find((crate) => canLeave(game.grid, crate));
+  const free = crates(game).find((crate) => canLeave(game.grid, crate));
   assert.equal(tapCrate(game, free.col, free.row), 'launched');
-  assert.equal(game.grid[free.row][free.col], null);
+  assert.ok(!game.grid[free.row][free.col].includes(free));
   assert.equal(game.slots[0].cannon.color, free.color);
   assert.equal(game.slots[0].cannon.shotsLeft, RULES.shotsPerCannon);
 });
@@ -40,17 +40,17 @@ test('with every open slot full, tapping a crate asks for more slots', () => {
   const game = newGame();
   const openSlots = game.slots.filter((slot) => slot.kind === 'open').length;
   for (let i = 0; i < openSlots; i++) {
-    const free = allCrates(game).find((crate) => canLeave(game.grid, crate));
+    const free = crates(game).find((crate) => canLeave(game.grid, crate));
     assert.equal(tapCrate(game, free.col, free.row), 'launched');
   }
-  const next = allCrates(game).find((crate) => canLeave(game.grid, crate));
+  const next = crates(game).find((crate) => canLeave(game.grid, crate));
   assert.equal(tapCrate(game, next.col, next.row), 'no-slot');
   assert.ok(game.events.some((event) => event.type === 'toast' && event.text === 'Need more cannon slots'));
 });
 
 test('a cannon only destroys segments of its own colour', () => {
   const game = newGame();
-  const free = allCrates(game).find((crate) => canLeave(game.grid, crate));
+  const free = crates(game).find((crate) => canLeave(game.grid, crate));
   tapCrate(game, free.col, free.row);
   run(game, 20);
   const bursts = game.events.filter((event) => event.type === 'burst');

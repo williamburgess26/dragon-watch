@@ -4,7 +4,19 @@
 // Game logic uses "world units": the plaza (field) is 1 unit wide. The renderer
 // scales world units to pixels, so logic never deals with screen sizes.
 
-export const GRID = { cols: 7, rows: 9 };
+export const GRID = { cols: 7, rows: 9, maxLayers: 3 };
+
+// How the crate pile grows with the level: more layers, more stacking, more diagonal arrows.
+export const PILE = {
+  startLayers: 2, // layers on level 1
+  levelsPerExtraLayer: 3, // a new layer every 3 levels, up to GRID.maxLayers
+  startStackShare: 0.3, // share of crates placed on top of another crate on level 1
+  stackShareStep: 0.02, // added per level
+  maxStackShare: 0.5,
+  startDiagonalShare: 0.2, // chance a crate gets a diagonal arrow when one is open
+  diagonalShareStep: 0.03,
+  maxDiagonalShare: 0.45,
+};
 
 export const COLORS = [
   { name: 'coral', fill: '#ff6b5b', shade: '#c9443a' },
@@ -62,9 +74,13 @@ export const DRAGON = {
 };
 
 export function levelSettings(level) {
+  const levelsDone = level - 1;
   return {
     crateCount: Math.min(30 + level * 3, 54),
     colorCount: Math.min(3 + Math.ceil(level / 2), COLORS.length),
     dragonSpeed: 0.0125 + level * 0.0007,
+    layerCount: Math.min(PILE.startLayers + Math.floor(levelsDone / PILE.levelsPerExtraLayer), GRID.maxLayers),
+    stackShare: Math.min(PILE.startStackShare + levelsDone * PILE.stackShareStep, PILE.maxStackShare),
+    diagonalShare: Math.min(PILE.startDiagonalShare + levelsDone * PILE.diagonalShareStep, PILE.maxDiagonalShare),
   };
 }

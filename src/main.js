@@ -89,7 +89,7 @@ function handleTap(event) {
   if (!layout || !game || ui.isDialogOpen() || game.status !== 'playing') return;
 
   const bounds = canvas.getBoundingClientRect();
-  const hit = hitTest(layout, event.clientX - bounds.left, event.clientY - bounds.top);
+  const hit = hitTest(layout, event.clientX - bounds.left, event.clientY - bounds.top, game.grid);
   if (!hit) return;
 
   if (hit.type === 'pause') pause();

@@ -52,8 +52,8 @@ src/ui.js           dialogs and toasts (HTML)
 src/game/           rules, no DOM
   config.js         all gameplay numbers, colours, paths, level settings
   util.js           seeded random, shuffle, lerp, easing
-  board.js          grid helpers, arrow directions, "can this crate leave?"
-  level.js          level generation (always solvable)
+  board.js          crate stacks, 8 arrow directions, "is it uncovered?", "can this crate leave?"
+  level.js          builds the crate pile (always solvable)
   path.js           distance-along-a-path maths
   dragon.js         dragon and segment positions
   combat.js         cannons, targeting, shots, hits
@@ -79,11 +79,14 @@ tests/              node:test tests for the rules and the offline file list
 
 1. **Plaza:** the girl stands near the bottom centre, with 3 hearts above her. Two serpent dragons enter from the top corners along curved paths. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
 2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (unlock with coins) and 7 is VIP (placeholder).
-3. **Crate board:** a 7 × 9 grid of coloured crates, each with one arrow.
+3. **Crate pile:** a 7 × 9 grid where each cell holds a stack of up to 3 coloured crates. Each crate has one arrow, straight or diagonal. Higher layers are drawn raised; covered crates are shaded and show no arrow.
 
 ## Core rules (already built)
 
-- **Tap a crate:** it leaves only if its arrow line to the board edge is clear. Otherwise it shakes.
+- **Tap a crate:** a tap always picks the top crate of a stack. It leaves only if its arrow line to the board edge is clear. Otherwise it shakes.
+- **Layers:** a crate is tappable only once nothing sits on it. A crate slides at its own height: it passes over stacks lower than its layer and is stopped by any stack that reaches its layer.
+- **Diagonal arrows:** a diagonal crate checks only the cells on its diagonal.
+- **Pile by level:** 2 layers from level 1, a third from level 4. Stacking and diagonal arrows grow a little each level (`PILE` and `levelSettings` in `config.js`).
 - **When a crate leaves:** it flies to the first free open socket and becomes a cannon with 3 shots.
 - **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
 - **Dragons:** each dragon is a head plus a chain of coloured segments. Only segments that are on screen can be targeted.
@@ -94,7 +97,7 @@ tests/              node:test tests for the rules and the offline file list
 - **Dragon reaches the girl:** she loses 1 heart and that dragon is knocked back.
 - **Lose:** 0 hearts.
 - **Win:** every segment is destroyed. The player gets +50 coins and moves to the next level.
-- **Every level can be cleared:** crates are placed only where their path is clear of earlier crates. Each crate adds 3 segments of its colour, so shots always equal segments.
+- **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
 
 ## Look (original)
 
@@ -108,7 +111,7 @@ tests/              node:test tests for the rules and the offline file list
 
 ## Next steps (in order, one at a time)
 
-0. **iPad Home Screen app (built; hosting pending).** Install steps are in `README.md`. William wants to install the game on his iPad from Safari ("Share > Add to Home Screen") so it opens full-screen like an app and works offline.
+0. **iPad Home Screen app (done).** Live at https://williamburgess26.github.io/dragon-watch/ and confirmed offline on a phone. Install and update steps are in `README.md`. William wants to install the game on his iPad from Safari ("Share > Add to Home Screen") so it opens full-screen like an app and works offline.
    - **Hosting:** host the project on a free static host (GitHub Pages is the default choice) and give William the public URL. Walk him through each step, since he doesn't code. Tests and docs may be served too; they're harmless.
    - **Manifest:** add `manifest.webmanifest` with:
      - name "Dragon Watch" and short_name "Dragon Watch"
@@ -131,7 +134,7 @@ tests/              node:test tests for the rules and the offline file list
      - It plays with Wi-Fi off.
      - `npm test` still passes.
 
-1. **Stacked 3D pile:** layered crates, where lower layers are tappable only once uncovered, plus diagonal arrows. Keep the solvability guarantee and test it.
+1. **Stacked 3D pile (done):** layered crates, where lower layers are tappable only once uncovered, plus diagonal arrows. Solvability is tested in `tests/level.test.js`, and the layer rules in `tests/board.test.js`.
 2. **Win/lose polish:** star rating, level-complete screen and retry flow.
 3. **Boosters:** +1 temporary slot, shuffle board, freeze dragons and remove one colour.
 4. **Random events:** frozen dragon, jammed cannon.
@@ -144,5 +147,6 @@ tests/              node:test tests for the rules and the offline file list
 - `npm test` passes.
 - Every generated level can be cleared.
 - Tapping a blocked crate never removes it.
+- A covered crate can never leave.
 - A full cannon bar always shows "Need more cannon slots".
 - Shots never exceed segments, and progress reaches exactly 100% on a win.

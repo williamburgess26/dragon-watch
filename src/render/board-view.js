@@ -1,4 +1,4 @@
-// The crate board and crates flying up to their slots.
+// The crate pile and crates flying up to their slots.
 
 import { COLORS, GRID } from '../game/config.js';
 import { DIRECTIONS } from '../game/board.js';
@@ -6,9 +6,7 @@ import { easeInOut, lerp } from '../game/util.js';
 import { cellRect, slotCenter } from './layout.js';
 import { arrow, circle, roundRect } from './shapes.js';
 
-const PALETTE = { board: '#ebe5f6', dot: '#d3cae8', shine: '#ffffff40' };
-
-const ARROW_ANGLES = { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 };
+const PALETTE = { board: '#ebe5f6', dot: '#d3cae8', shine: '#ffffff40', covered: '#1a17308c' };
 
 const SHAKE_PIXELS = 4;
 const SLIDE_PART = 0.3; // share of the flight spent sliding out before flying up
@@ -25,16 +23,29 @@ export function drawBoard(ctx, layout, grid, shakes, clock) {
     }
   }
 
-  // Top rows first, so each crate's lower lip is overlapped by the row below.
-  grid.forEach((cells, row) =>
-    cells.forEach((crate, col) => {
-      if (!crate) return;
-      const rect = cellRect(layout, col, row);
-      const shake = shakes.get(crate) ?? 0;
-      const offset = shake > 0 ? Math.sin(clock * 70) * SHAKE_PIXELS * shake : 0;
-      drawCrate(ctx, rect.x + offset, rect.y, rect.size, crate.color, crate.direction);
-    }),
-  );
+  // Top rows first, so each crate's lower lip is overlapped by the row below,
+  // and each stack bottom-up, so the raised crates sit on top.
+  for (const stacks of grid) {
+    for (const stack of stacks) {
+      for (const crate of stack) {
+        const isTop = crate.layer === stack.length - 1;
+        drawStackedCrate(ctx, layout, crate, isTop, { shakes, clock });
+      }
+    }
+  }
+}
+
+function drawStackedCrate(ctx, layout, crate, isTop, { shakes, clock }) {
+  const rect = cellRect(layout, crate.col, crate.row, crate.layer);
+  const shake = shakes.get(crate) ?? 0;
+  const offset = shake > 0 ? Math.sin(clock * 70) * SHAKE_PIXELS * shake : 0;
+  // Covered crates only peek out below the crate above them, so they get no arrow and a shadow.
+  drawCrate(ctx, rect.x + offset, rect.y, rect.size, crate.color, isTop ? crate.direction : null);
+  if (!isTop) {
+    const margin = rect.size * 0.06;
+    const inner = rect.size - 2 * margin;
+    roundRect(ctx, rect.x + offset + margin, rect.y + margin, inner, inner, rect.size * 0.16, { fill: PALETTE.covered });
+  }
 }
 
 export function drawCrate(ctx, x, y, size, color, direction) {
@@ -45,12 +56,17 @@ export function drawCrate(ctx, x, y, size, color, direction) {
   roundRect(ctx, x + margin, y + margin + lip, inner, inner - lip, size * 0.16, { fill: shade });
   roundRect(ctx, x + margin, y + margin, inner, inner - lip, size * 0.16, { fill });
   roundRect(ctx, x + margin + size * 0.08, y + margin + size * 0.06, inner - size * 0.16, size * 0.08, 4, { fill: PALETTE.shine });
-  arrow(ctx, x + size / 2, y + (size - lip) / 2, ARROW_ANGLES[direction], size * 0.62);
+  if (direction) arrow(ctx, x + size / 2, y + (size - lip) / 2, arrowAngle(direction), size * 0.62);
+}
+
+function arrowAngle(direction) {
+  const { dx, dy } = DIRECTIONS[direction];
+  return Math.atan2(dy, dx);
 }
 
 export function drawFlyingCrates(ctx, layout, flyingCrates) {
   for (const { crate, slotIndex, progress } of flyingCrates) {
-    const rect = cellRect(layout, crate.col, crate.row);
+    const rect = cellRect(layout, crate.col, crate.row, crate.layer);
     const start = { x: rect.x + rect.size / 2, y: rect.y + rect.size / 2 };
     const { dx, dy } = DIRECTIONS[crate.direction];
     const slideEnd = { x: start.x + dx * rect.size * 0.9, y: start.y + dy * rect.size * 0.9 };
