@@ -21,6 +21,11 @@ export function applyEvent(effects, event) {
   }
 }
 
+/** True while anything is still fading or moving, so the frame loop must keep drawing. */
+export function hasActiveEffects(effects) {
+  return effects.particles.length > 0 || effects.shakes.size > 0 || effects.flash > 0;
+}
+
 export function updateEffects(effects, dt) {
   for (const particle of effects.particles) {
     particle.x += particle.vx * dt;

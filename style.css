@@ -159,6 +159,27 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 }
 #toast.open { opacity: 1; }
 
+/* Tap to load a new version. Only on the home screens, so it never covers crates mid-level. */
+.banner {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 2;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #4fb84a;
+  box-shadow: 0 4px 0 #2f8a2f, 0 6px 16px #0004;
+  color: #fff;
+  font: 700 15px var(--font);
+  cursor: pointer;
+}
+.banner[hidden],
+.menu[hidden] ~ .banner { display: none; }
+
 .how { max-width: 520px; margin: 0 auto 32px; padding: 0 16px; color: var(--muted); font-size: 15px; }
 .how b { color: var(--ink); }
 

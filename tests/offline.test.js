@@ -43,10 +43,12 @@ test('the page links the manifest, icon and service worker', () => {
   const page = readFileSync(new URL('index.html', projectRoot), 'utf8');
   const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', projectRoot), 'utf8'));
   const main = readFileSync(new URL('src/main.js', projectRoot), 'utf8');
+  const updates = readFileSync(new URL('src/updates.js', projectRoot), 'utf8');
   assert.match(page, /rel="manifest" href="manifest.webmanifest"/);
   assert.match(page, /rel="apple-touch-icon" href="icons\/icon-180.png"/);
   assert.match(page, /viewport-fit=cover/);
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, './');
-  assert.match(main, /serviceWorker\.register\('\.\/service-worker\.js'\)/);
+  assert.match(updates, /\.register\('\.\/service-worker\.js'\)/);
+  assert.match(main, /registerServiceWorker\(/);
 });

@@ -6,7 +6,7 @@ import { easeInOut, lerp } from '../game/util.js';
 import { cellRect, slotCenter } from './layout.js';
 import { arrow, circle, roundRect } from './shapes.js';
 
-const PALETTE = { board: '#ebe5f6', dot: '#d3cae8', shine: '#ffffff40', covered: '#1a17308c' };
+const PALETTE = { board: '#ebe5f6', dot: '#d3cae8', shine: '#ffffff40', covered: '#1a17308c', raisedEdge: '#ffffffd9' };
 
 const SHAKE_PIXELS = 4;
 const SLIDE_PART = 0.3; // share of the flight spent sliding out before flying up
@@ -41,6 +41,15 @@ function drawStackedCrate(ctx, layout, crate, isTop, { shakes, clock }) {
   const offset = shake > 0 ? Math.sin(clock * 70) * SHAKE_PIXELS * shake : 0;
   // Covered crates only peek out below the crate above them, so they get no arrow and a shadow.
   drawCrate(ctx, rect.x + offset, rect.y, rect.size, crate.color, isTop ? crate.direction : null);
+  // A white rim on the top crate of a stack separates it from crates it overlaps.
+  if (isTop && crate.layer > 0) {
+    const margin = rect.size * 0.06;
+    const inner = rect.size - 2 * margin;
+    roundRect(ctx, rect.x + offset + margin, rect.y + margin, inner, inner, rect.size * 0.16, {
+      stroke: PALETTE.raisedEdge,
+      lineWidth: 2,
+    });
+  }
   if (!isTop) {
     const margin = rect.size * 0.06;
     const inner = rect.size - 2 * margin;

@@ -4,6 +4,7 @@
 
 import { DRAGON, GIRL, RULES, SLOTS, STARS, levelSeed } from './config.js';
 import { canLeave, removeTopCrate, topCrate } from './board.js';
+import { useBooster } from './boosters.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
 import { createDragon, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
 import { emit } from './events.js';
@@ -89,15 +90,15 @@ export function tapSlot(game, index) {
   if (slot.kind === 'locked') {
     if (game.coins < RULES.unlockCost) {
       emit(game, 'denied');
-      emit(game, 'toast', { text: `Unlock needs ${RULES.unlockCost} coins` });
+      emit(game, 'toast', { text: `Unlocking a slot needs ${RULES.unlockCost} coins` });
       return;
     }
     game.coins -= RULES.unlockCost;
     slot.kind = 'open';
     emit(game, 'slot-unlocked', { slotIndex: index });
-    emit(game, 'toast', { text: 'Slot unlocked' });
+    emit(game, 'toast', { text: 'Slot unlocked for this level' });
   } else if (slot.kind === 'vip') {
-    emit(game, 'toast', { text: 'VIP slot (placeholder)' });
+    useBooster(game, 'extraSlot'); // the VIP socket is the slot the +1 slot booster opens
   }
 }
 

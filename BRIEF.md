@@ -51,9 +51,13 @@ service-worker.js   offline cache (APP_FILES, CACHE_VERSION)
 icons/              Home Screen icons (generated, don't edit by hand)
 fonts/              self-hosted Fredoka woff2 and its licence
 tools/make-icons.js draws the icon and writes icons/*.png (pure Node)
-src/main.js         wiring: session, input, frame loop, event handling, when to save
+src/main.js         wiring: session, input, game events, when to save
+src/level-flow.js   a level from start to finish: intro, pause, restart, win, loss, back to map
+src/loop.js         frame loop that runs only while something moves, then stops itself
+src/page-events.js  any button pressed, and the app being hidden
+src/updates.js      registers the service worker; spots a new version for the update banner
 src/storage.js      loads and saves progress in local storage (browser only)
-src/ui.js           dialogs and toasts (HTML)
+src/ui.js           dialogs, queued toasts and the update banner (HTML)
 src/level-dialogs.js  intro, pause, level complete and level lost dialogs
 src/menu/           home screens (HTML), shown between levels
   menu.js           top bar with coins and tabs; opens a screen, starts a level
@@ -104,7 +108,7 @@ tests/              node:test tests for the rules and the offline file list
 ## Screen layout (portrait, top to bottom)
 
 1. **Plaza:** the girl stands near the bottom centre, with 3 hearts above her. Four booster buttons sit in the bottom corners, two each side of her. Two serpent dragons enter from the top corners along curved paths. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
-2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (unlock with coins) and 7 is VIP (placeholder, or the +1 slot booster).
+2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (100 coins each, for that level only) and 7 is VIP: tapping it uses the +1 slot booster.
 3. **Crate pile:** a 7 × 9 grid where each cell holds a stack of up to 3 coloured crates. Each crate has one arrow, straight or diagonal. Higher layers are drawn raised; covered crates are shaded and show no arrow.
 
 ## Core rules (already built)
@@ -125,7 +129,7 @@ tests/              node:test tests for the rules and the offline file list
 - **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level**, **Replay** and **Back to map**.
 - **Stars:** one per heart left on a win (3 hearts = 3 stars), from `STARS` in `config.js`.
 - **Boosters:** an owned booster (from the shop, spin or sign-in) is used first, shown as a green ×count badge. Otherwise it is bought with coins (`BOOSTERS` in `config.js`). Either is taken only when it does something. Buttons dim when unaffordable or unavailable.
-  - **+1 slot (80):** the VIP socket works as a cannon slot for the rest of the level. Once per level.
+  - **+1 slot (80):** the VIP socket works as a cannon slot for the rest of the level. Once per level. Tapping the VIP socket does the same as this button.
   - **Shuffle (40):** rebuilds the remaining crates with the level builder, so the board stays clearable and keeps the same colours.
   - **Freeze (60):** dragons stand still for 6 seconds while cannons keep firing.
   - **Clear a colour (120):** picks the colour of the untargeted segment closest to the girl that still has crates, removes all its crates and the segments they would have shot (closest first), so shots still equal segments. If dropping crates blocks the board, it is rebuilt.
@@ -186,6 +190,24 @@ tests/              node:test tests for the rules and the offline file list
 6. **Sound effects and haptics (done):** on/off switches in settings, and sound in the pause menu.
 7. **Save progress (done):** stored locally on the device, with Start over in Settings.
 
+## Polish (after the steps)
+
+The plan, in batches. The decisions William made are noted where they apply.
+
+1. **Rough edges (done):**
+   - The frame loop stops while nothing moves: on the menus, and on a paused or finished level.
+   - Switching away from the app pauses a running level.
+   - A "New version ready. Tap to update." banner replaces relaunching twice. It only shows on the home screens.
+   - Locked slots say they last this level only and show a price pill. Unlocks stay per level (decided). Tapping VIP uses the +1 slot booster.
+   - Toasts queue instead of replacing each other, and repeats are skipped.
+   - Crate layers are raised less, and the top crate of a stack has a white rim, so it's clear what you tap.
+   - Clearer coin counter, and a new page tagline.
+2. **Teaching and clarity:** guided level 1, "New!" cards for each mechanic, an idle hint, blocker highlight, upcoming-colour preview, waiting-cannon look, danger warnings, bigger hearts, colour-blind symbols (on by default, decided), booster explanations.
+3. **Difficulty and economy:** a capped difficulty curve with breather and boss levels, a playtest bot for levels 1–30, continue for +1 heart, and a lost level keeps half the coins it earned (decided).
+4. **Feel and juice:** launch and hit effects, coin fly-ups, combo pitch, win screen count-ups, screen transitions, and an original music loop with its own switch (decided).
+5. **Map and meta:** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery.
+6. **Housekeeping:** How to play and version in Settings, optional mid-level resume.
+
 ## Acceptance checks
 
 - `npm test` passes.
@@ -196,3 +218,4 @@ tests/              node:test tests for the rules and the offline file list
 - Shots never exceed segments, and progress reaches exactly 100% on a win.
 - Only a win changes saved progress, and stubbed purchases never grant anything.
 - Progress survives closing the app, and a damaged save still opens the game.
+- Nothing redraws while the game is on the menu or paused.

@@ -1,12 +1,15 @@
 // HTML overlays on top of the canvas: dialogs (pause, level intro, level complete,
-// level lost) and toasts.
+// level lost), toasts and the update banner.
 
 const TOAST_TIME_MS = 1100;
+const TOAST_GAP_MS = 180; // lets one toast fade before the next appears
+const MAX_WAITING_TOASTS = 2; // older ones are dropped so messages never lag far behind
 const STAR_POINTS = '12,1.5 15.1,8.3 22.5,9 16.9,14 18.5,21.3 12,17.6 5.5,21.3 7.1,14 1.5,9 8.9,8.3';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-export function createUi({ overlay, card, toast }) {
-  let toastTimer = null;
+export function createUi({ overlay, card, toast, banner }) {
+  const waitingToasts = [];
+  let isToastShowing = false;
 
   /**
    * buttons: [{ label, style: 'go' | 'retry' | 'plain', onClick }]
@@ -33,14 +36,35 @@ export function createUi({ overlay, card, toast }) {
     return overlay.classList.contains('open');
   }
 
+  /** Toasts wait their turn instead of replacing each other. Repeats are skipped. */
   function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add('open');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('open'), TOAST_TIME_MS);
+    const isRepeat = (isToastShowing && toast.textContent === message) || waitingToasts.includes(message);
+    if (isRepeat) return;
+    waitingToasts.push(message);
+    if (waitingToasts.length > MAX_WAITING_TOASTS) waitingToasts.shift();
+    if (!isToastShowing) showNextToast();
   }
 
-  return { showDialog, isDialogOpen, showToast };
+  function showNextToast() {
+    const message = waitingToasts.shift();
+    isToastShowing = message !== undefined;
+    if (!isToastShowing) return;
+    toast.textContent = message;
+    toast.classList.add('open');
+    setTimeout(() => {
+      toast.classList.remove('open');
+      setTimeout(showNextToast, TOAST_GAP_MS);
+    }, TOAST_TIME_MS);
+  }
+
+  /** A button that stays until tapped, such as 'New version ready'. */
+  function showBanner(message, onTap) {
+    banner.textContent = message;
+    banner.onclick = onTap;
+    banner.hidden = false;
+  }
+
+  return { showDialog, isDialogOpen, showToast, showBanner };
 }
 
 function createText(tag, value) {

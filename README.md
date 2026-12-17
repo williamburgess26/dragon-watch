@@ -32,7 +32,7 @@ The game is a small website. Once it's online, Safari can add it to the Home Scr
 1. Open `service-worker.js` and raise the number in `CACHE_VERSION`, for example `dragon-watch-v1` to `dragon-watch-v2`. Without this, installed copies keep the old version.
 2. Run `npm test`. It fails if a game file or stylesheet is missing from the offline list (`APP_FILES` in `service-worker.js`), so add any new file there.
 3. Upload the changed files to the GitHub repository (**Add file** > **Upload files**, then **Commit changes**). Pages republishes within a few minutes.
-4. On the iPad, open the app while online, then close it and open it again. The first launch downloads the new version, and the second one runs it.
+4. On the iPad, open the app while online. When the new version has downloaded, the home screen shows **New version ready. Tap to update.** Tap it. (Closing and reopening the app also works.)
 
 ### Icons and font
 

@@ -4,7 +4,7 @@
 import { BOOSTERS, FIELD, GRID, SLOTS } from '../game/config.js';
 
 const BOARD_PADDING = 12;
-const LAYER_LIFT = 0.3; // share of a cell each crate layer is drawn above the one below
+const LAYER_LIFT = 0.2; // share of a cell each crate layer is drawn above the one below
 
 // Booster buttons sit in the plaza's bottom corners, two each side of the girl.
 const BOOSTER_X = [0.09, 0.22, 0.78, 0.91]; // centres, as a share of the width

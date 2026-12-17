@@ -2,7 +2,7 @@
 
 import { circle, polygon, roundRect, text } from './shapes.js';
 
-const PALETTE = { button: '#fff8ec', buttonInk: '#3b4a8f', ink: '#2b1f3a', track: '#ffffffaa', fill: '#4fb84a', coin: '#ffc23d', coinEdge: '#c98a0f', pill: '#00000033' };
+const PALETTE = { button: '#fff8ec', buttonInk: '#3b4a8f', ink: '#2b1f3a', track: '#ffffffaa', fill: '#4fb84a', coin: '#ffc23d', coinEdge: '#c98a0f', pill: '#2b2f55cc' };
 
 export function drawHud(ctx, layout, { level, progress, coins, speed }) {
   drawPauseButton(ctx, layout.pauseButton);

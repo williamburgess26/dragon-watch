@@ -13,7 +13,9 @@ const PALETTE = {
   unlock: '#4fb84a',
   unlockEdge: '#2f8a2f',
   vip: '#ffc23d',
-  label: '#c7c3ea',
+  pricePill: '#1d2045',
+  coin: '#ffc23d',
+  coinEdge: '#c98a0f',
   cannonBase: '#1d2045',
   jamShade: '#1d2045a0',
   jamBadge: '#ff4d6d',
@@ -48,10 +50,15 @@ export function drawCannonBar(ctx, layout, slots) {
   });
 }
 
+/** A locked socket with its price below, drawn like the booster price pills. */
 function drawLockedSlot(ctx, x, y, radius) {
   circle(ctx, x, y, radius * 0.42, { fill: PALETTE.unlock, stroke: PALETTE.unlockEdge });
   text(ctx, '+', x, y - 1, { size: radius * 0.6, color: '#fff' });
-  text(ctx, String(RULES.unlockCost), x, y + radius + 11, { size: 11, color: PALETTE.label, weight: 500 });
+  // Overlaps the socket's bottom edge, like the booster price pills, so it fits the bar.
+  const pillY = y + radius + 4;
+  roundRect(ctx, x - 21, pillY - 7, 42, 14, 7, { fill: PALETTE.pricePill });
+  circle(ctx, x - 12, pillY, 4, { fill: PALETTE.coin, stroke: PALETTE.coinEdge });
+  text(ctx, String(RULES.unlockCost), x + 5, pillY + 1, { size: 11, color: '#fff' });
 }
 
 function drawVipSlot(ctx, x, y, radius) {
