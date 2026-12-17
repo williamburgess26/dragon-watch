@@ -4,6 +4,7 @@ import { COLORS, DRAGON, GIRL } from '../game/config.js';
 import { headPosition, segmentPosition } from '../game/dragon.js';
 import { toScreen } from './layout.js';
 import { circle, ellipse, heart, polygon, roundRect, text } from './shapes.js';
+import { drawColorSymbol } from './symbols.js';
 
 const PALETTE = {
   sky: '#a6dcea',
@@ -55,6 +56,8 @@ export function drawField(ctx, layout) {
   for (let x = 0; x < width; x += 28) ctx.fillRect(x + 2, height - 8, 24, 3);
 }
 
+const SYMBOL_STYLE = { fill: '#ffffffd9', stroke: '#00000040', lineWidth: 1 };
+
 export function drawGirl(ctx, layout, { hearts, flash, showHelp }) {
   const { x, y } = toScreen(layout, GIRL);
   const u = layout.scale * 0.05;
@@ -77,7 +80,7 @@ export function drawGirl(ctx, layout, { hearts, flash, showHelp }) {
   }
 
   for (let i = 0; i < 3; i++) {
-    heart(ctx, x + (i - 1) * u * 0.62, y - u * 1.6, u * 0.22, i < hearts ? PALETTE.heartFull : PALETTE.heartEmpty);
+    heart(ctx, x + (i - 1) * u * 0.95, y - u * 1.75, u * 0.4, i < hearts ? PALETTE.heartFull : PALETTE.heartEmpty);
   }
 
   if (showHelp) {
@@ -98,7 +101,7 @@ function drawHair(ctx, x, y, u) {
   ctx.fill();
 }
 
-export function drawDragon(ctx, layout, dragon, { clock, isFrozen }) {
+export function drawDragon(ctx, layout, dragon, { clock, isFrozen, showSymbols }) {
   if (dragon.opacity <= 0) return;
   const radius = DRAGON.segmentRadius * layout.scale;
 
@@ -109,7 +112,8 @@ export function drawDragon(ctx, layout, dragon, { clock, isFrozen }) {
     if (point.x < -radius * 2 || point.x > layout.width + radius * 2 || point.y < -radius * 2) continue;
     const { fill, shade } = COLORS[dragon.segments[i].color];
     circle(ctx, point.x, point.y, radius, { fill, stroke: shade });
-    circle(ctx, point.x - radius * 0.3, point.y - radius * 0.35, radius * 0.28, { fill: '#ffffff88' });
+    if (showSymbols) drawColorSymbol(ctx, dragon.segments[i].color, point.x, point.y, radius * 0.42, SYMBOL_STYLE);
+    else circle(ctx, point.x - radius * 0.3, point.y - radius * 0.35, radius * 0.28, { fill: '#ffffff88' });
     if (dragon.iceTimer > 0) drawIceBlock(ctx, point.x, point.y, radius);
     else if (isFrozen) circle(ctx, point.x, point.y, radius, { fill: PALETTE.frost, stroke: '#fff' });
   }

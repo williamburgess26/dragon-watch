@@ -90,6 +90,7 @@ function handleGameEvents() {
     applyEvent(session.effects, event);
     feedback.handleEvent(event);
     if (event.type === 'toast') ui.showToast(event.text);
+    flow.noteEvent(event.type);
     if (event.type === 'won') flow.handleWin();
     if (event.type === 'lost') flow.handleLoss();
   }
@@ -110,7 +111,8 @@ function step(dt) {
   if (!session.paused) update(session.game, dt * session.speed);
   updateEffects(session.effects, dt);
   handleGameEvents();
-  renderer.draw(session.game, { effects: session.effects, clock: session.clock, speed: session.speed });
+  const { effects, clock, speed, meta } = session;
+  renderer.draw(session.game, { effects, clock, speed, showSymbols: meta.settings.showSymbols });
 }
 
 /* ---------- start ---------- */

@@ -1,4 +1,4 @@
-// Settings: on/off switches for sound effects and vibration, and starting over.
+// Settings: on/off switches for sound effects, vibration and colour symbols, and starting over.
 
 import { toggleSetting } from '../game/meta.js';
 import { canVibrate } from '../sound/haptics.js';
@@ -13,6 +13,7 @@ const SWITCHES = [
     isAvailable: canVibrate,
     unavailableNote: "This device can't vibrate from a web app. iPhone and iPad don't allow it.",
   },
+  { name: 'showSymbols', label: 'Colour symbols', note: 'A shape for each colour on crates, cannons and dragons.' },
 ];
 
 export function buildSettingsPanel(context) {

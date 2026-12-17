@@ -15,13 +15,15 @@ export function createUi({ overlay, card, toast, banner }) {
    * buttons: [{ label, style: 'go' | 'retry' | 'plain', onClick }]
    * stars: optional { earned, max } for the level-complete screen
    * details: optional short lines under the message, such as coins earned
+   * tip: optional { title, text } shown in a "New!" box, for a mechanic seen for the first time
    */
-  function showDialog({ title, message, buttons, stars, details = [] }) {
+  function showDialog({ title, message, buttons, stars, details = [], tip }) {
     const heading = createText('h2', title);
     const parts = [heading];
     if (stars) parts.push(createStarRow(stars.earned, stars.max));
-    parts.push(createText('p', message));
+    if (message) parts.push(createText('p', message));
     if (details.length) parts.push(createDetails(details));
+    if (tip) parts.push(createTip(tip));
     const buttonElements = buttons.map((button) => createButton(button, hideDialog));
     card.replaceChildren(...parts, ...buttonElements);
     overlay.classList.add('open');
@@ -89,6 +91,15 @@ function createDetails(lines) {
   list.className = 'details';
   list.append(...lines.map((line) => createText('li', line)));
   return list;
+}
+
+function createTip({ title, text }) {
+  const box = document.createElement('div');
+  box.className = 'tip';
+  const badge = createText('span', 'New!');
+  badge.className = 'badge';
+  box.append(badge, createText('strong', title), createText('p', text));
+  return box;
 }
 
 export function createStarRow(earned, max) {

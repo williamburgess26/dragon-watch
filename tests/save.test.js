@@ -72,12 +72,12 @@ test('impossible values are replaced, one field at a time', () => {
   assert.deepEqual(restored.bestStars, { 1: 3 });
   assert.equal(restored.lastSpinDay, null);
   assert.deepEqual(restored.signIn, { lastDay: '2026-12-16', streak: 3 });
-  assert.deepEqual(restored.settings, { isSoundOn: true, isVibrationOn: false });
+  assert.deepEqual(restored.settings, { isSoundOn: true, isVibrationOn: false, showSymbols: true });
 });
 
 test('starting over clears progress but keeps sound and vibration choices', () => {
   const meta = playedMeta();
   const restarted = freshStart(meta);
-  assert.deepEqual(restarted, { ...createMeta(), settings: { isSoundOn: false, isVibrationOn: true } });
+  assert.deepEqual(restarted, { ...createMeta(), settings: { ...createMeta().settings, isSoundOn: false } });
   assert.notEqual(restarted.settings, meta.settings, 'a copy, not shared');
 });

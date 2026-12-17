@@ -1,17 +1,38 @@
-// The dialogs around a level: intro, pause, level complete and level lost.
+// The dialogs around a level: intro, "New!" tips, pause, level complete and level lost.
 // Each takes the UI, the game (read only) and what each button should do.
 
 import { RULES, STARS } from './game/config.js';
 import { progress } from './game/game.js';
 
-export function showLevelIntro(ui, game, { onPlay, onMap }) {
+/** tip: an unseen "New!" tip for this level; isTutorial: the guided first level. */
+export function showLevelIntro(ui, game, { tip, isTutorial, onPlay, onMap }) {
   ui.showDialog({
     title: `Level ${game.level}`,
-    message: 'Free crates whose colours the dragons are showing. Wrong colours clog your slots.',
+    message: isTutorial
+      ? 'Keep the dragons away from her:'
+      : 'Free crates whose colours the dragons are showing. Wrong colours clog your slots.',
+    details: isTutorial ? TUTORIAL_STEPS : [],
+    tip,
     buttons: [
       { label: 'Play', style: 'go', onClick: onPlay },
       { label: 'Back to map', onClick: onMap },
     ],
+  });
+}
+
+const TUTORIAL_STEPS = [
+  '1. Tap a crate matching a dragon.',
+  '2. It flies up as a cannon.',
+  '3. Cannons fire at their colour.',
+  'A glowing crate is a good move.',
+];
+
+/** A "New!" tip that pops up the first time something happens mid-level. */
+export function showTip(ui, tip, onClose) {
+  ui.showDialog({
+    title: 'Quick tip',
+    tip,
+    buttons: [{ label: 'Got it', style: 'go', onClick: onClose }],
   });
 }
 

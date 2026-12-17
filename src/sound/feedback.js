@@ -21,6 +21,7 @@ export const EVENT_SOUNDS = {
   'ice-storm': 'ice',
   jam: 'jam',
   unjam: 'unjam',
+  danger: 'danger',
 };
 
 /**

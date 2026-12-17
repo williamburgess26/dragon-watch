@@ -47,6 +47,15 @@ export function isPathClear(grid, col, row, direction, layer = 0) {
   return true;
 }
 
+/** The top crate of the first stack in this crate's way, or null when its path is clear. */
+export function findBlockingCrate(grid, crate) {
+  const { dx, dy } = DIRECTIONS[crate.direction];
+  for (let c = crate.col + dx, r = crate.row + dy; isInside(c, r); c += dx, r += dy) {
+    if (grid[r][c].length > crate.layer) return topCrate(grid, c, r);
+  }
+  return null;
+}
+
 export function canLeave(grid, crate) {
   return isUncovered(grid, crate) && isPathClear(grid, crate.col, crate.row, crate.direction, crate.layer);
 }

@@ -1,8 +1,9 @@
 // The player's progress between levels: coins, owned boosters, the furthest level
-// reached and best stars, the shop, and the sound and vibration settings.
+// reached and best stars, the shop, tips already shown, and the player's settings.
 // Levels start from it, and only a win writes back.
 
 import { BOOSTERS, META, RULES } from './config.js';
+import { TUTORIAL_TIP } from './tips.js';
 
 export function emptyBoosterStock() {
   return Object.fromEntries(Object.keys(BOOSTERS).map((kind) => [kind, 0]));
@@ -16,13 +17,18 @@ export function createMeta() {
     bestStars: {}, // level number -> best stars earned
     lastSpinDay: null, // 'YYYY-MM-DD' of the last daily spin
     signIn: { lastDay: null, streak: 0 }, // days claimed in a row
-    settings: { isSoundOn: true, isVibrationOn: true },
+    seenTips: [], // ids of "New!" tips already shown, so each appears once
+    settings: { isSoundOn: true, isVibrationOn: true, showSymbols: true },
   };
 }
 
 /** A fresh start for Start over: all progress cleared, but sound and vibration choices kept. */
 export function freshStart(meta) {
   return { ...createMeta(), settings: { ...meta.settings } };
+}
+
+export function markTipSeen(meta, id) {
+  if (!meta.seenTips.includes(id)) meta.seenTips.push(id);
 }
 
 /** Flips one on/off setting, for example 'isSoundOn'. */
@@ -54,6 +60,7 @@ export function settleWin(meta, game) {
   meta.boosterStock = { ...game.boosterStock };
   meta.bestStars[game.level] = Math.max(meta.bestStars[game.level] ?? 0, game.stars);
   meta.furthestLevel = Math.max(meta.furthestLevel, game.level + 1);
+  markTipSeen(meta, TUTORIAL_TIP); // any win means the basics are learned
 }
 
 /** Returns 'bought' | 'not-enough-coins' | 'purchase-unavailable' (real-money items are stubs). */

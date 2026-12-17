@@ -4,6 +4,7 @@
 
 import { STARS } from './config.js';
 import { createMeta } from './meta.js';
+import { TUTORIAL_TIP, isKnownTip } from './tips.js';
 
 export const SAVE_VERSION = 1;
 
@@ -28,8 +29,16 @@ export function restoreMeta(data) {
       lastDay: dayOrNull(saved.signIn?.lastDay),
       streak: wholeNumber(saved.signIn?.streak, fresh.signIn.streak),
     },
+    seenTips: restoreSeenTips(saved),
     settings: restoreSwitches(saved.settings, fresh.settings),
   };
+}
+
+/** Saves from before tips existed: anyone past level 1 has already learned the basics. */
+function restoreSeenTips(saved) {
+  const seen = Array.isArray(saved.seenTips) ? saved.seenTips.filter(isKnownTip) : [];
+  if (wholeNumber(saved.furthestLevel, 1) > 1) seen.push(TUTORIAL_TIP);
+  return [...new Set(seen)];
 }
 
 function isObject(value) {

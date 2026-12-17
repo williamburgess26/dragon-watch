@@ -83,6 +83,19 @@ export const RANDOM_EVENTS = {
   jamDuration: 6,
 };
 
+// Help while playing: a hint after the player has been idle, and a warning when a
+// dragon gets close to the girl.
+export const HINTS = {
+  idleDelay: 6, // seconds without a move before a good crate is pointed out
+  tutorialDelay: 1, // the guided first level points one out almost at once
+  retryDelay: 1, // when there's no good move yet, look again this soon
+  upcomingCount: 5, // colours shown for each dragon's segments still off-screen
+};
+
+export const DANGER = {
+  warningDistance: 0.12, // path distance from the girl where the warning starts
+};
+
 // The layer around levels: map, daily spin, sign-in rewards and shop.
 // A reward is { coins } or { booster, count }.
 export const META = {

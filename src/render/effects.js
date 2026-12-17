@@ -1,20 +1,23 @@
-// Visual-only effects driven by game events: particle bursts, crate shakes, the hit flash.
+// Visual-only effects driven by game events: particle bursts, crate shakes, the outline on
+// whatever blocks a tapped crate, and the hit flash.
 // Nothing here affects the rules.
 
 import { COLORS } from '../game/config.js';
 
 const SHAKE_TIME = 0.35;
 const FLASH_TIME = 0.6;
+const BLOCKER_TIME = 0.9; // how long the outline on a blocking crate lasts
 const GRAVITY = 0.5; // world units per second squared
 const HIT_COLOR = '#ff8a3d';
 
 export function createEffects() {
-  return { particles: [], shakes: new Map(), flash: 0 };
+  return { particles: [], shakes: new Map(), blockers: new Map(), flash: 0 };
 }
 
 export function applyEvent(effects, event) {
   if (event.type === 'burst') spawnBurst(effects, event.x, event.y, COLORS[event.color].fill, 10);
   if (event.type === 'shake') effects.shakes.set(event.crate, 1);
+  if (event.type === 'shake' && event.blocker) effects.blockers.set(event.blocker, 1);
   if (event.type === 'girl-hit') {
     effects.flash = 1;
     spawnBurst(effects, event.x, event.y, HIT_COLOR, 16);
@@ -23,7 +26,8 @@ export function applyEvent(effects, event) {
 
 /** True while anything is still fading or moving, so the frame loop must keep drawing. */
 export function hasActiveEffects(effects) {
-  return effects.particles.length > 0 || effects.shakes.size > 0 || effects.flash > 0;
+  const { particles, shakes, blockers, flash } = effects;
+  return particles.length > 0 || shakes.size > 0 || blockers.size > 0 || flash > 0;
 }
 
 export function updateEffects(effects, dt) {
@@ -35,13 +39,18 @@ export function updateEffects(effects, dt) {
   }
   effects.particles = effects.particles.filter((particle) => particle.life > 0);
 
-  for (const [crate, amount] of effects.shakes) {
-    const next = amount - dt / SHAKE_TIME;
-    if (next <= 0) effects.shakes.delete(crate);
-    else effects.shakes.set(crate, next);
-  }
+  fadeAll(effects.shakes, dt / SHAKE_TIME);
+  fadeAll(effects.blockers, dt / BLOCKER_TIME);
 
   effects.flash = Math.max(0, effects.flash - dt / FLASH_TIME);
+}
+
+/** Counts each amount in the map down by step, dropping it at zero. */
+function fadeAll(amounts, step) {
+  for (const [key, amount] of amounts) {
+    if (amount - step <= 0) amounts.delete(key);
+    else amounts.set(key, amount - step);
+  }
 }
 
 /** Particles are in world units, like the game, so they survive a resize. */

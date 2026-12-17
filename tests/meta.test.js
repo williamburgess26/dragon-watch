@@ -126,9 +126,9 @@ test('missing a day starts the sign-in streak again', () => {
 
 test('sound and vibration start on and switch off and on independently', () => {
   const meta = createMeta();
-  assert.deepEqual(meta.settings, { isSoundOn: true, isVibrationOn: true });
+  assert.deepEqual(meta.settings, { isSoundOn: true, isVibrationOn: true, showSymbols: true });
   toggleSetting(meta, 'isSoundOn');
-  assert.deepEqual(meta.settings, { isSoundOn: false, isVibrationOn: true });
+  assert.deepEqual(meta.settings, { isSoundOn: false, isVibrationOn: true, showSymbols: true });
   toggleSetting(meta, 'isSoundOn');
   assert.equal(meta.settings.isSoundOn, true);
 });

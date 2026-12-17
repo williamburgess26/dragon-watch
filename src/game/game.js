@@ -2,12 +2,13 @@
 // Plain data in, plain data out: no DOM, no canvas, no timers.
 // The UI calls the actions and `update`, then reads `game.events` (see events.js).
 
-import { DRAGON, GIRL, RULES, SLOTS, STARS, levelSeed } from './config.js';
-import { canLeave, removeTopCrate, topCrate } from './board.js';
+import { DRAGON, GIRL, HINTS, RULES, SLOTS, STARS, levelSeed } from './config.js';
+import { canLeave, findBlockingCrate, removeTopCrate, topCrate } from './board.js';
 import { useBooster } from './boosters.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
-import { createDragon, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
+import { createDragon, dangerAmount, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
 import { emit } from './events.js';
+import { noteActivity, updateHint } from './hints.js';
 import { createLevel } from './level.js';
 import { emptyBoosterStock } from './meta.js';
 import { firstEventDelay, unjamCannon, updateRandomEvents } from './random-events.js';
@@ -15,10 +16,12 @@ import { createRandom } from './util.js';
 
 /**
  * Options: `random` builds the board (by default the level's fixed seed, so a level
- * always looks the same) and `boosterStock` is the boosters the player owns.
+ * always looks the same), `boosterStock` is the boosters the player owns, and
+ * `hintDelay` is how long the player can stay idle before a crate is pointed out.
  */
 export function createGame(levelNumber, coins, options = {}) {
   const { random = createRandom(levelSeed(levelNumber)), boosterStock = emptyBoosterStock() } = options;
+  const { hintDelay = HINTS.idleDelay } = options;
   const level = createLevel(levelNumber, random);
   return {
     level: levelNumber,
@@ -40,6 +43,9 @@ export function createGame(levelNumber, coins, options = {}) {
     totalSegments: level.crates.length * RULES.shotsPerCannon,
     destroyedSegments: 0,
     winTimer: 0,
+    idleTimer: 0, // seconds since the player's last move
+    hintDelay,
+    hintCrate: null, // the crate being pointed out, if any
     events: [],
   };
 }
@@ -58,15 +64,17 @@ export function starsForHeartsLeft(hearts) {
 export function tapCrate(game, col, row) {
   const crate = topCrate(game.grid, col, row);
   if (!crate || game.status !== 'playing') return 'none';
+  noteActivity(game);
 
   if (!canLeave(game.grid, crate)) {
-    emit(game, 'shake', { crate });
+    emit(game, 'shake', { crate, blocker: findBlockingCrate(game.grid, crate) });
     return 'blocked';
   }
 
   const slotIndex = game.slots.findIndex((slot) => isOpenSlot(slot) && !slot.cannon);
   if (slotIndex < 0) {
     emit(game, 'shake', { crate });
+    emit(game, 'slots-full');
     emit(game, 'toast', { text: 'Need more cannon slots' });
     return 'no-slot';
   }
@@ -85,7 +93,9 @@ export function isOpenSlot(slot) {
 
 export function tapSlot(game, index) {
   const slot = game.slots[index];
-  if (!slot || unjamCannon(game, index)) return;
+  if (!slot) return;
+  noteActivity(game);
+  if (unjamCannon(game, index)) return;
 
   if (slot.kind === 'locked') {
     if (game.coins < RULES.unlockCost) {
@@ -113,6 +123,7 @@ export function update(game, dt, random = Math.random) {
   updateCannons(game, dt);
   updateShots(game, dt);
   updateFlyingCrates(game, dt);
+  updateHint(game, dt);
   checkForWin(game, dt);
 }
 
@@ -133,7 +144,15 @@ function updateDragons(game, dt) {
     if (isFrozen) continue;
     dragon.head += game.dragonSpeed * dt;
     if (hasReachedGirl(dragon)) attackGirl(game, dragon);
+    warnWhenNear(game, dragon);
   }
+}
+
+/** Reports a dragon coming within the warning distance, once per approach. */
+function warnWhenNear(game, dragon) {
+  const isNear = dangerAmount(dragon) > 0;
+  if (isNear && !dragon.isNear) emit(game, 'danger');
+  dragon.isNear = isNear;
 }
 
 function attackGirl(game, dragon) {

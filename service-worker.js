@@ -1,7 +1,7 @@
 // Offline support: caches every file the game needs on install and serves them cache-first.
 // To release an update, bump CACHE_VERSION so phones and tablets fetch the new files.
 
-const CACHE_VERSION = 'dragon-watch-v9';
+const CACHE_VERSION = 'dragon-watch-v10';
 
 // Keep in step with the project files: tests/offline.test.js fails if one is missing.
 const APP_FILES = [
@@ -42,12 +42,14 @@ const APP_FILES = [
   './src/game/dragon.js',
   './src/game/events.js',
   './src/game/game.js',
+  './src/game/hints.js',
   './src/game/level.js',
   './src/game/meta.js',
   './src/game/path.js',
   './src/game/random-events.js',
   './src/game/rewards.js',
   './src/game/save-data.js',
+  './src/game/tips.js',
   './src/game/util.js',
   './src/render/board-view.js',
   './src/render/boosters-view.js',
@@ -58,6 +60,8 @@ const APP_FILES = [
   './src/render/renderer.js',
   './src/render/scene.js',
   './src/render/shapes.js',
+  './src/render/symbols.js',
+  './src/render/warnings.js',
 ];
 
 self.addEventListener('install', (event) => {

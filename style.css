@@ -139,6 +139,11 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 
 .dialog .details { margin: -4px 0 12px; padding: 0; list-style: none; color: #6a6185; font-size: 15px; font-weight: 700; }
 
+.dialog .tip { position: relative; margin: 4px 0 16px; padding: 14px 12px 4px; border: 2px dashed #ffb547; border-radius: 14px; background: #fff1d6; text-align: left; }
+.dialog .tip strong { display: block; margin-bottom: 2px; font-size: 16px; }
+.dialog .tip p { margin: 0 0 10px; font-size: 14px; }
+.dialog .tip .badge { position: absolute; top: -11px; left: 12px; padding: 1px 9px; border-radius: 999px; background: #ff6b5b; color: #fff; font-size: 13px; font-weight: 800; }
+
 #toast {
   position: absolute;
   left: 50%;

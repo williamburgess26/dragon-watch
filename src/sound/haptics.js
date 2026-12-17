@@ -12,6 +12,7 @@ export const VIBRATIONS = {
   booster: [30],
   denied: [20, 40, 20],
   jam: [60],
+  danger: [40, 60, 40],
   ice: [40, 40, 40],
   reward: [30, 40, 60],
 };

@@ -9,6 +9,7 @@ import { computeLayout, toScreen } from './layout.js';
 import { drawCannonBar } from './panel.js';
 import { drawDragon, drawField, drawGirl } from './scene.js';
 import { circle } from './shapes.js';
+import { drawDangerGlow, drawUpcoming } from './warnings.js';
 
 const MAX_PIXEL_RATIO = 2;
 
@@ -26,7 +27,7 @@ export function createRenderer(canvas) {
     layout = computeLayout(width, height);
   }
 
-  function draw(game, { effects, clock, speed }) {
+  function draw(game, { effects, clock, speed, showSymbols }) {
     if (!layout) return;
     ctx.clearRect(0, 0, layout.width, layout.height);
 
@@ -37,16 +38,21 @@ export function createRenderer(canvas) {
     ctx.clip();
     drawField(ctx, layout);
     drawGirl(ctx, layout, { hearts: game.hearts, flash: effects.flash, showHelp: game.status === 'playing' });
-    for (const dragon of game.dragons) drawDragon(ctx, layout, dragon, { clock, isFrozen: game.freezeTimer > 0 });
+    for (const dragon of game.dragons) {
+      drawDragon(ctx, layout, dragon, { clock, isFrozen: game.freezeTimer > 0, showSymbols });
+    }
+    drawDangerGlow(ctx, layout, game.dragons, clock);
     ctx.restore();
 
     drawBoosters(ctx, layout, game);
-    drawCannonBar(ctx, layout, game.slots);
-    drawBoard(ctx, layout, game.grid, effects.shakes, clock);
+    drawCannonBar(ctx, layout, game.slots, showSymbols);
+    const { shakes, blockers } = effects;
+    drawBoard(ctx, layout, game.grid, { shakes, blockers, hintCrate: game.hintCrate, clock, showSymbols });
     drawShots(game.shots);
-    drawFlyingCrates(ctx, layout, game.flyingCrates);
+    drawFlyingCrates(ctx, layout, game.flyingCrates, showSymbols);
     drawParticles(effects.particles);
     drawHud(ctx, layout, { level: game.level, progress: progress(game), coins: game.coins, speed });
+    drawUpcoming(ctx, layout, game.dragons, showSymbols);
   }
 
   function drawShots(shots) {

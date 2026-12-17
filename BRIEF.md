@@ -52,32 +52,34 @@ icons/              Home Screen icons (generated, don't edit by hand)
 fonts/              self-hosted Fredoka woff2 and its licence
 tools/make-icons.js draws the icon and writes icons/*.png (pure Node)
 src/main.js         wiring: session, input, game events, when to save
-src/level-flow.js   a level from start to finish: intro, pause, restart, win, loss, back to map
+src/level-flow.js   a level from start to finish: intro, tips, pause, restart, win, loss, back to map
 src/loop.js         frame loop that runs only while something moves, then stops itself
 src/page-events.js  any button pressed, and the app being hidden
 src/updates.js      registers the service worker; spots a new version for the update banner
 src/storage.js      loads and saves progress in local storage (browser only)
 src/ui.js           dialogs, queued toasts and the update banner (HTML)
-src/level-dialogs.js  intro, pause, level complete and level lost dialogs
+src/level-dialogs.js  intro (with the guided level 1 and "New!" tips), tip, pause, complete and lost dialogs
 src/menu/           home screens (HTML), shown between levels
   menu.js           top bar with coins and tabs; opens a screen, starts a level
   map-view.js       level map with best stars and locked levels
   spin-view.js      daily prize wheel (SVG); the ad spin is a stub
   rewards-view.js   7-day sign-in calendar
   shop-view.js      booster bundles for coins; real-money items are stubs
-  settings-view.js  sound and vibration switches
+  settings-view.js  sound, vibration and colour symbol switches; start over
   dom.js            element helpers, booster and coin pictures, reward wording
 src/game/           rules, no DOM
   config.js         all gameplay numbers, colours, paths, level settings
   util.js           seeded random, shuffle, lerp, easing
-  board.js          crate stacks, 8 arrow directions, "is it uncovered?", "can this crate leave?"
+  board.js          crate stacks, 8 arrow directions, "is it uncovered?", "can this crate leave?", what blocks it
   level.js          builds the crate pile (always solvable)
   path.js           distance-along-a-path maths
-  dragon.js         dragon and segment positions
+  dragon.js         dragon and segment positions, colours still to come, how close to the girl
   combat.js         cannons, targeting, shots, hits
   boosters.js       extra slot, shuffle, freeze, clear a colour
   random-events.js  ice storms and jammed cannons during a level
   events.js         emit(): how game code reports what happened
+  hints.js          the idle hint: which crate is a good move right now
+  tips.js           "New!" tips: which to show on a level intro or the first time an event happens
   meta.js           progress between levels: coins, boosters, stars, map, shop, settings
   rewards.js        daily spin and sign-in streak (dates passed in as YYYY-MM-DD)
   save-data.js      progress to save data and back; fills in or repairs anything broken
@@ -92,11 +94,13 @@ src/render/         drawing only
   layout.js         screen layout and tap hit-testing
   shapes.js         canvas primitives
   scene.js          plaza, girl, dragons, fire
+  symbols.js        a shape for each colour (colour-blind help)
+  warnings.js       upcoming colours for each dragon, red glow when one is close
   panel.js          cannon bar and cannons
   board-view.js     crate board and flying crates
   boosters-view.js  booster buttons, prices, freeze timer ring
   hud.js            pause, speed, coins, level, progress
-  effects.js        particles, shakes, hit flash (visual only)
+  effects.js        particles, shakes, blocker outline, hit flash (visual only)
   renderer.js       draws a full frame
 tests/              node:test tests for the rules and the offline file list
 ```
@@ -119,11 +123,13 @@ tests/              node:test tests for the rules and the offline file list
 - **Pile by level:** 2 layers from level 1, a third from level 4. Stacking and diagonal arrows grow a little each level (`PILE` and `levelSettings` in `config.js`).
 - **When a crate leaves:** it flies to the first free open socket and becomes a cannon with 3 shots.
 - **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
+- **Blocked crate:** it shakes, and the first crate in its way gets a red outline for a moment.
 - **Dragons:** each dragon is a head plus a chain of coloured segments. Only segments that are on screen can be targeted.
 - **Firing:** cannons fire automatically at the on-screen segment of their colour that is closest to the girl. The target is reserved when fired at.
 - **Hits:** a hit removes the segment and the chain closes up. The player gets +1 coin.
 - **Empty cannons:** a cannon with 0 shots leaves its socket.
-- **Clogging:** a cannon whose colour isn't on screen waits and blocks its socket. This is the core tension.
+- **Clogging:** a cannon whose colour isn't on screen waits and blocks its socket. This is the core tension. A waiting cannon is dimmed with a "..." bubble.
+- **Danger warning:** once a dragon's head is within `DANGER.warningDistance` of the girl, the plaza's sides pulse red (stronger as it gets closer) and a warning sound plays once per approach.
 - **Dragon reaches the girl:** she loses 1 heart and that dragon is knocked back.
 - **Lose:** 0 hearts. The lost screen shows how much of the dragons was cleared, and **Try again** replays the same board.
 - **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level**, **Replay** and **Back to map**.
@@ -136,6 +142,12 @@ tests/              node:test tests for the rules and the offline file list
 - **Random events (from level 2):** the first can come 12 s into a level, then one every 14–22 s (`RANDOM_EVENTS` in `config.js`). They never change shots or segments, so levels stay winnable.
   - **Ice storm:** one dragon with segments on screen freezes solid for 5 s. It stops moving, and its segments can't be shot until it thaws, so cannons that need it wait.
   - **Jammed cannon:** a loaded cannon stops firing for 6 s. Tapping its slot fixes it at once.
+- **Help while playing:**
+  - Coming next: a strip by each dragon's side of the screen shows the colours of its next `HINTS.upcomingCount` segments still off-screen.
+  - Idle hint: after `HINTS.idleDelay` seconds without a move, a crate glows. It's one that can leave now, into a free socket, in the colour closest to the girl that loaded cannons don't already cover (`findHintCrate`). Any tap hides it. No hint when there's no such crate.
+  - Guided level 1: until the first win, level 1's intro lists the three steps and the hint comes after `HINTS.tutorialDelay` seconds.
+  - "New!" tips (`src/game/tips.js`): stacks on level 2, diagonals on level 3 and boosters on level 4, one per intro. The first full cannon bar, ice storm or jammed cannon pauses for a short tip. Each tip shows once, and seen tips are saved (`seenTips`). Saves from before tips skip the guided level if past level 1.
+  - Colour symbols (on by default, Settings switch): each colour also has a shape, drawn on crates, cannons, dragon segments and the coming-next strip.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
 - **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them, and only a win writes back (`settleWin`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
 - **Level map:** every level up to the furthest one can be played or replayed. The next `META.mapPreviewLevels` levels show locked. Each stop shows its best stars.
@@ -144,7 +156,7 @@ tests/              node:test tests for the rules and the offline file list
 - **Shop:** booster bundles for coins (`META.shop`). Real-money items (`isPurchase`) are stubs: they show "Purchases are not set up yet. Nothing was charged." and give nothing.
 - **Sound and vibration:** both start on. Switches are on the Settings screen (gear tab), and Sound is also in the pause menu. Each game event in `EVENT_SOUNDS` (`src/sound/feedback.js`) plays a sound, and the big moments also vibrate. The same sound never repeats within 0.05 s, so rapid fire doesn't stack. Sounds are synthesised, so they work offline with nothing to cache. Vibration only works where the browser allows it (mostly Android). iPhone and iPad don't, so the switch is greyed out there with a note.
 - **Saving:** `meta` (progress and settings) is saved in local storage under `dragon-watch-save` as `{ version, meta }`. It is saved after a win, after any menu or dialog button, and when the app is hidden or closed, but only when something changed. A level in progress is not saved: reopening goes back to the map. Loading never fails: a missing, damaged or unknown-version save, or a bad field, falls back to the fresh value for just that part (`restoreMeta`). If the save format changes, raise `SAVE_VERSION` and convert old saves rather than dropping them.
-- **Start over:** in Settings, after a confirm dialog. It clears all progress but keeps the sound and vibration choices (`freshStart`).
+- **Start over:** in Settings, after a confirm dialog. It clears all progress but keeps the settings (`freshStart`).
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
 
 ## Look (original)
@@ -156,6 +168,7 @@ tests/              node:test tests for the rules and the offline file list
   - girl in a teal dress
   - slate cannon bar and lilac board
   - crates in coral, teal, sun yellow, violet, leaf green and sky blue
+- Colour symbols, in the same order: circle, triangle, square, diamond, plus and star. On crates they're a darker emblem under the arrow.
 
 ## Next steps (in order, one at a time)
 
@@ -202,7 +215,7 @@ The plan, in batches. The decisions William made are noted where they apply.
    - Toasts queue instead of replacing each other, and repeats are skipped.
    - Crate layers are raised less, and the top crate of a stack has a white rim, so it's clear what you tap.
    - Clearer coin counter, and a new page tagline.
-2. **Teaching and clarity:** guided level 1, "New!" cards for each mechanic, an idle hint, blocker highlight, upcoming-colour preview, waiting-cannon look, danger warnings, bigger hearts, colour-blind symbols (on by default, decided), booster explanations.
+2. **Teaching and clarity (done):** guided level 1, "New!" cards for each mechanic, an idle hint, blocker highlight, upcoming-colour preview, waiting-cannon look, danger warnings, bigger hearts, colour-blind symbols (on by default, decided), booster explanations.
 3. **Difficulty and economy:** a capped difficulty curve with breather and boss levels, a playtest bot for levels 1–30, continue for +1 heart, and a lost level keeps half the coins it earned (decided).
 4. **Feel and juice:** launch and hit effects, coin fly-ups, combo pitch, win screen count-ups, screen transitions, and an original music loop with its own switch (decided).
 5. **Map and meta:** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery.

@@ -5,6 +5,7 @@ import { BOOSTERS, COLORS, RULES } from './config.js';
 import { allCrates, createGrid, isClearable, removeCratesWhere } from './board.js';
 import { isOnScreen, segmentDistance, segmentPosition } from './dragon.js';
 import { emit } from './events.js';
+import { noteActivity } from './hints.js';
 import { placeCrates } from './level.js';
 import { shuffle } from './util.js';
 
@@ -25,6 +26,7 @@ export function isBoosterAvailable(game, kind) {
 /** Returns true when the booster was used and paid for. `random` is used by shuffle. */
 export function useBooster(game, kind, random = Math.random) {
   if (game.status !== 'playing') return false;
+  noteActivity(game);
   const { cost } = BOOSTERS[kind];
   const isOwned = game.boosterStock[kind] > 0;
   if (!isOwned && game.coins < cost) {

@@ -18,6 +18,7 @@ export function createCannon(color) {
     recoil: 0,
     emptyTimer: 0,
     jamTimer: 0, // seconds left jammed (random event); tapping the slot clears it
+    isWaiting: false, // loaded, but its colour isn't on screen to shoot at
   };
 }
 
@@ -36,7 +37,7 @@ export function updateCannons(game, dt) {
       return;
     }
     cannon.cooldown -= dt;
-    if (cannon.shotsLeft > 0 && cannon.cooldown <= 0) fire(game, cannon, index);
+    if (cannon.shotsLeft > 0 && cannon.cooldown <= 0) cannon.isWaiting = !fire(game, cannon, index);
 
     const hasShotInFlight = game.shots.some((shot) => shot.cannon === cannon);
     if (cannon.shotsLeft === 0 && !hasShotInFlight) {
@@ -49,9 +50,10 @@ export function updateCannons(game, dt) {
   });
 }
 
+/** Returns false when there's nothing to shoot: the colour isn't on screen, so the cannon waits. */
 function fire(game, cannon, slotIndex) {
   const target = findTarget(game, cannon.color);
-  if (!target) return; // colour not on screen: the cannon waits and blocks its slot
+  if (!target) return false;
 
   target.segment.targeted = true;
   cannon.shotsLeft -= 1;
@@ -70,6 +72,7 @@ function fire(game, cannon, slotIndex) {
     y: from.y,
     progress: 0,
   });
+  return true;
 }
 
 /** The on-screen, not-yet-targeted segment of this colour that is closest to the girl. */

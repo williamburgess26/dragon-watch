@@ -57,6 +57,10 @@ export const SOUNDS = {
     { wave: 'noise', frequency: 700, endFrequency: 200, duration: 0.18, volume: 0.25 },
     { wave: 'square', frequency: 110, endFrequency: 70, duration: 0.16, volume: 0.12 },
   ],
+  danger: [
+    { wave: 'square', frequency: 740, duration: 0.09, volume: 0.12 },
+    { wave: 'square', frequency: 740, duration: 0.09, volume: 0.12, delay: 0.16 },
+  ],
   unjam: [{ wave: 'triangle', frequency: 400, endFrequency: 900, duration: 0.12, volume: 0.25 }],
   spin: spinTicks(),
 };
