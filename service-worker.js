@@ -1,7 +1,7 @@
 // Offline support: caches every file the game needs on install and serves them cache-first.
 // To release an update, bump CACHE_VERSION so phones and tablets fetch the new files.
 
-const CACHE_VERSION = 'dragon-watch-v2';
+const CACHE_VERSION = 'dragon-watch-v3';
 
 // Keep in step with the project files: tests/offline.test.js fails if one is missing.
 const APP_FILES = [

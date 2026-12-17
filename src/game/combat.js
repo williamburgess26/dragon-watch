@@ -103,5 +103,6 @@ function destroySegment(game, dragon, index, position) {
   const [segment] = dragon.segments.splice(index, 1); // the chain closes up behind it
   game.destroyedSegments += 1;
   game.coins += RULES.coinsPerSegment;
+  game.coinsEarned += RULES.coinsPerSegment;
   emit(game, 'burst', { x: position.x, y: position.y, color: segment.color });
 }

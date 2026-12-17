@@ -123,6 +123,22 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 .dialog button.retry { background: #ff6b5b; box-shadow: 0 4px 0 #c9443a; }
 .dialog button:focus-visible { outline: 3px solid var(--card-ink); outline-offset: 2px; }
 
+/* Level-complete stars: the middle one sits higher, earned ones pop in one after another. */
+.stars { display: flex; justify-content: center; gap: 4px; margin: 4px 0 10px; }
+.star { width: 56px; height: 56px; fill: #ddd3c0; stroke: #c4b79c; stroke-width: 1.2; stroke-linejoin: round; }
+.star:nth-child(2) { transform: translateY(-10px) scale(1.15); }
+.star.earned {
+  fill: #ffc23d;
+  stroke: #c98a0f;
+  animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(0.15s + var(--star-index) * 0.25s);
+}
+@keyframes star-pop {
+  from { opacity: 0; scale: 0.2; }
+}
+
+.dialog .details { margin: -4px 0 12px; padding: 0; list-style: none; color: #6a6185; font-size: 15px; font-weight: 700; }
+
 #toast {
   position: absolute;
   left: 50%;

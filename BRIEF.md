@@ -95,8 +95,11 @@ tests/              node:test tests for the rules and the offline file list
 - **Empty cannons:** a cannon with 0 shots leaves its socket.
 - **Clogging:** a cannon whose colour isn't on screen waits and blocks its socket. This is the core tension.
 - **Dragon reaches the girl:** she loses 1 heart and that dragon is knocked back.
-- **Lose:** 0 hearts.
-- **Win:** every segment is destroyed. The player gets +50 coins and moves to the next level.
+- **Lose:** 0 hearts. The lost screen shows how much of the dragons was cleared, and **Try again** replays the same board.
+- **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level** and **Replay**.
+- **Stars:** one per heart left on a win (3 hearts = 3 stars), from `STARS` in `config.js`.
+- **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
+- **Retry coins:** a retry after a loss, or a restart from pause, starts with the coins the level began with. Coins from a won level are kept on Replay.
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
 
 ## Look (original)
@@ -135,7 +138,7 @@ tests/              node:test tests for the rules and the offline file list
      - `npm test` still passes.
 
 1. **Stacked 3D pile (done):** layered crates, where lower layers are tappable only once uncovered, plus diagonal arrows. Solvability is tested in `tests/level.test.js`, and the layer rules in `tests/board.test.js`.
-2. **Win/lose polish:** star rating, level-complete screen and retry flow.
+2. **Win/lose polish (done):** star rating, level-complete screen and retry flow.
 3. **Boosters:** +1 temporary slot, shuffle board, freeze dragons and remove one colour.
 4. **Random events:** frozen dragon, jammed cannon.
 5. **Meta layer:** level map, daily spin, sign-in rewards and a shop. Stub any ads and purchases.

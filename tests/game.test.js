@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allCrates, canLeave, isUncovered } from '../src/game/board.js';
-import { DRAGON, RULES } from '../src/game/config.js';
-import { createGame, tapCrate, update } from '../src/game/game.js';
+import { DRAGON, RULES, STARS } from '../src/game/config.js';
+import { createGame, retryCoins, tapCrate, update } from '../src/game/game.js';
 import { createRandom } from '../src/game/util.js';
 
 const FRAME = 1 / 60;
@@ -84,4 +84,63 @@ test('destroying every segment wins and pays the bonus', () => {
   run(game, RULES.winDelay + 0.1);
   assert.equal(game.status, 'won');
   assert.equal(game.coins, coins + RULES.winBonus);
+});
+
+function winWithHeartsLeft(game, hearts) {
+  game.hearts = hearts;
+  for (const dragon of game.dragons) dragon.segments = [];
+  game.destroyedSegments = game.totalSegments;
+  run(game, RULES.winDelay + 0.1);
+}
+
+test('a win earns one star per heart left', () => {
+  for (let hearts = 1; hearts <= RULES.startingHearts; hearts++) {
+    const game = newGame();
+    winWithHeartsLeft(game, hearts);
+    assert.equal(game.stars, STARS.byHeartsLeft[hearts]);
+    assert.ok(game.events.some((event) => event.type === 'won' && event.stars === game.stars));
+  }
+  const flawless = newGame();
+  winWithHeartsLeft(flawless, RULES.startingHearts);
+  assert.equal(flawless.stars, STARS.max);
+});
+
+test('coins earned counts every hit plus the win bonus', () => {
+  const game = newGame();
+  const free = crates(game).find((crate) => canLeave(game.grid, crate));
+  tapCrate(game, free.col, free.row);
+  run(game, 20);
+  assert.equal(game.coinsEarned, game.destroyedSegments * RULES.coinsPerSegment);
+
+  const before = game.coinsEarned;
+  winWithHeartsLeft(game, RULES.startingHearts);
+  assert.equal(game.coinsEarned, before + RULES.winBonus);
+  assert.equal(game.coins, RULES.startingCoins + game.coinsEarned);
+});
+
+test('a retry after a loss starts with the coins the level began with', () => {
+  const game = newGame();
+  game.coins += 40;
+  for (let i = 0; i < RULES.startingHearts; i++) {
+    game.dragons[0].head = game.dragons[0].path.total;
+    update(game, FRAME);
+  }
+  assert.equal(game.status, 'lost');
+  assert.equal(retryCoins(game), RULES.startingCoins);
+});
+
+test('a replay after a win keeps the coins won', () => {
+  const game = newGame();
+  winWithHeartsLeft(game, RULES.startingHearts);
+  assert.equal(retryCoins(game), game.coins);
+});
+
+test('a level number always builds the same board', () => {
+  const layout = (game) => crates(game).map(({ col, row, layer, direction, color }) => [col, row, layer, direction, color]);
+  for (const level of [1, 4, 9]) {
+    const first = createGame(level, RULES.startingCoins);
+    const second = createGame(level, RULES.startingCoins);
+    assert.deepEqual(layout(second), layout(first), `level ${level}`);
+  }
+  assert.notDeepEqual(layout(createGame(1, 0)), layout(createGame(2, 0)));
 });

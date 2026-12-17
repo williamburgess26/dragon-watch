@@ -1,7 +1,7 @@
 // Wires the game, renderer and UI together and runs the frame loop.
 
-import { RULES } from './game/config.js';
-import { createGame, tapCrate, tapSlot, update } from './game/game.js';
+import { RULES, STARS } from './game/config.js';
+import { createGame, progress, retryCoins, tapCrate, tapSlot, update } from './game/game.js';
 import { applyEvent, createEffects, updateEffects } from './render/effects.js';
 import { hitTest } from './render/layout.js';
 import { createRenderer } from './render/renderer.js';
@@ -60,23 +60,39 @@ function resume() {
   session.paused = false;
 }
 
+/** Replays the same board. Coins from a lost or abandoned attempt aren't kept. */
 function restart() {
-  startLevel(session.game.level, session.game.coins, { showIntro: false });
+  startLevel(session.game.level, retryCoins(session.game), { showIntro: false });
 }
 
-function showWin() {
-  const { level, coins } = session.game;
+function showLevelComplete() {
+  const { level, coins, stars, hearts, coinsEarned } = session.game;
+  const isPerfect = stars === STARS.max;
   ui.showDialog({
-    title: 'Rescued!',
-    message: `Level ${level} cleared. +${RULES.winBonus} coins.`,
-    buttons: [{ label: 'Next level', style: 'go', onClick: () => startLevel(level + 1, coins) }],
+    title: `Level ${level} complete!`,
+    stars: { earned: stars, max: STARS.max },
+    message: isPerfect
+      ? 'Perfect rescue: not a scratch on her.'
+      : 'She is safe. Replay without losing a heart for all three stars.',
+    details: [`+${coinsEarned} coins`, describeHeartsLost(RULES.startingHearts - hearts)],
+    buttons: [
+      { label: 'Next level', style: 'go', onClick: () => startLevel(level + 1, coins) },
+      { label: 'Replay', onClick: restart },
+    ],
   });
 }
 
-function showLoss() {
+function describeHeartsLost(count) {
+  if (count === 0) return 'No hearts lost';
+  return `${count} ${count === 1 ? 'heart' : 'hearts'} lost`;
+}
+
+function showLevelLost() {
+  const cleared = Math.floor(progress(session.game) * 100);
   ui.showDialog({
     title: 'She needs help',
-    message: 'The dragons got through. Try freeing colours the dragons are showing.',
+    message: 'The dragons got through. Free the colours the dragons are showing first.',
+    details: [`You cleared ${cleared}% of the dragons`, 'Same board, so you can plan ahead'],
     buttons: [{ label: 'Try again', style: 'retry', onClick: restart }],
   });
 }
@@ -109,8 +125,8 @@ function handleGameEvents() {
   for (const event of game.events) {
     applyEvent(session.effects, event);
     if (event.type === 'toast') ui.showToast(event.text);
-    if (event.type === 'won') showWin();
-    if (event.type === 'lost') showLoss();
+    if (event.type === 'won') showLevelComplete();
+    if (event.type === 'lost') showLevelLost();
   }
   game.events.length = 0;
 }

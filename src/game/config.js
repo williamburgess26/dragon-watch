@@ -62,6 +62,16 @@ export const RULES = {
   winDelay: 0.8, // pause after the last hit before the win screen
 };
 
+// Stars for a win, by hearts left: a win with no hearts lost earns all three.
+export const STARS = { max: 3, byHeartsLeft: { 3: 3, 2: 2, 1: 1 } };
+
+// Each level number always builds the same board, so a retry replays the same puzzle.
+const LEVEL_SEED_STEP = 7919; // a large prime keeps neighbouring levels' boards unrelated
+
+export function levelSeed(level) {
+  return level * LEVEL_SEED_STEP;
+}
+
 export const DRAGON = {
   segmentSpacing: 0.058,
   segmentRadius: 0.034,

@@ -2,20 +2,24 @@
 // Plain data in, plain data out: no DOM, no canvas, no timers.
 // The UI calls the actions and `update`, then reads `game.events` (see events.js).
 
-import { DRAGON, GIRL, RULES, SLOTS } from './config.js';
+import { DRAGON, GIRL, RULES, SLOTS, STARS, levelSeed } from './config.js';
 import { canLeave, removeTopCrate, topCrate } from './board.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
 import { createDragon, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
 import { emit } from './events.js';
 import { createLevel } from './level.js';
+import { createRandom } from './util.js';
 
-export function createGame(levelNumber, coins, random = Math.random) {
+export function createGame(levelNumber, coins, random = createRandom(levelSeed(levelNumber))) {
   const level = createLevel(levelNumber, random);
   return {
     level: levelNumber,
     status: 'playing', // 'playing' | 'won' | 'lost'
     hearts: RULES.startingHearts,
     coins,
+    startCoins: coins, // what the player had when the level began
+    coinsEarned: 0, // from hits and the win bonus, shown on the level-complete screen
+    stars: 0, // set on a win
     dragonSpeed: level.settings.dragonSpeed,
     grid: level.grid,
     dragons: level.dragonColors.map((colors, i) => createDragon(i, colors)),
@@ -31,6 +35,15 @@ export function createGame(levelNumber, coins, random = Math.random) {
 
 export function progress(game) {
   return game.totalSegments ? game.destroyedSegments / game.totalSegments : 0;
+}
+
+export function starsForHeartsLeft(hearts) {
+  return STARS.byHeartsLeft[hearts] ?? 0;
+}
+
+/** Coins to start a retry with: coins from an attempt that was lost or abandoned aren't kept. */
+export function retryCoins(game) {
+  return game.status === 'won' ? game.coins : game.startCoins;
 }
 
 /* ---------- player actions ---------- */
@@ -123,6 +136,8 @@ function checkForWin(game, dt) {
   if (game.winTimer >= RULES.winDelay) {
     game.status = 'won';
     game.coins += RULES.winBonus;
-    emit(game, 'won');
+    game.coinsEarned += RULES.winBonus;
+    game.stars = starsForHeartsLeft(game.hearts);
+    emit(game, 'won', { stars: game.stars });
   }
 }
