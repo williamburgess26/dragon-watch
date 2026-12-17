@@ -3,6 +3,7 @@
 import { COLORS, DRAGON } from '../game/config.js';
 import { progress } from '../game/game.js';
 import { drawBoard, drawFlyingCrates } from './board-view.js';
+import { drawBoosters } from './boosters-view.js';
 import { drawHud } from './hud.js';
 import { computeLayout, toScreen } from './layout.js';
 import { drawCannonBar } from './panel.js';
@@ -36,9 +37,10 @@ export function createRenderer(canvas) {
     ctx.clip();
     drawField(ctx, layout);
     drawGirl(ctx, layout, { hearts: game.hearts, flash: effects.flash, showHelp: game.status === 'playing' });
-    for (const dragon of game.dragons) drawDragon(ctx, layout, dragon, clock);
+    for (const dragon of game.dragons) drawDragon(ctx, layout, dragon, { clock, isFrozen: game.freezeTimer > 0 });
     ctx.restore();
 
+    drawBoosters(ctx, layout, game);
     drawCannonBar(ctx, layout, game.slots);
     drawBoard(ctx, layout, game.grid, effects.shakes, clock);
     drawShots(game.shots);

@@ -1,0 +1,119 @@
+// Boosters: extra slot, shuffle, freeze and clear a colour. Each costs coins and is
+// only charged when it actually does something.
+
+import { BOOSTERS, COLORS, RULES } from './config.js';
+import { allCrates, createGrid, isClearable, removeCratesWhere } from './board.js';
+import { isOnScreen, segmentDistance, segmentPosition } from './dragon.js';
+import { emit } from './events.js';
+import { placeCrates } from './level.js';
+import { shuffle } from './util.js';
+
+const EFFECTS = { extraSlot: addExtraSlot, shuffle: shuffleBoard, freeze: freezeDragons, clearColor };
+
+const NAMES = { extraSlot: '+1 slot', shuffle: 'Shuffle', freeze: 'Freeze', clearColor: 'Clear a colour' };
+
+export const BOOSTER_KINDS = Object.keys(BOOSTERS);
+
+/** True when the booster would do something right now (ignoring its cost). */
+export function isBoosterAvailable(game, kind) {
+  if (kind === 'extraSlot') return game.slots.some((slot) => slot.kind === 'vip');
+  if (kind === 'shuffle') return allCrates(game.grid).length > 1;
+  if (kind === 'clearColor') return findColorToClear(game) !== null;
+  return true;
+}
+
+/** Returns true when the booster was used and paid for. `random` is used by shuffle. */
+export function useBooster(game, kind, random = Math.random) {
+  if (game.status !== 'playing') return false;
+  const { cost } = BOOSTERS[kind];
+  if (game.coins < cost) {
+    emit(game, 'toast', { text: `${NAMES[kind]} needs ${cost} coins` });
+    return false;
+  }
+  const result = EFFECTS[kind](game, random);
+  emit(game, 'toast', { text: result.message });
+  if (!result.isDone) return false;
+  game.coins -= cost;
+  emit(game, 'booster', { kind });
+  return true;
+}
+
+function addExtraSlot(game) {
+  const vipSlot = game.slots.find((slot) => slot.kind === 'vip');
+  if (!vipSlot) return { isDone: false, message: 'Extra slot already open' };
+  vipSlot.kind = 'temporary';
+  return { isDone: true, message: 'Extra slot for this level' };
+}
+
+function shuffleBoard(game, random) {
+  const colors = allCrates(game.grid).map((crate) => crate.color);
+  if (colors.length < 2) return { isDone: false, message: 'Nothing to shuffle' };
+  if (!rebuildBoard(game, colors, random)) return { isDone: false, message: 'Could not shuffle' };
+  return { isDone: true, message: 'Crates shuffled' };
+}
+
+/** Places crates of these colours on a fresh grid, built the same always-clearable way as a level. */
+function rebuildBoard(game, colors, random) {
+  for (let attempt = 0; attempt < BOOSTERS.shuffle.attempts; attempt++) {
+    const grid = createGrid();
+    const crates = placeCrates(grid, colors.length, game.pileSettings, random);
+    if (crates.length < colors.length) continue;
+    shuffle([...colors], random).forEach((color, i) => {
+      crates[i].color = color;
+    });
+    game.grid = grid;
+    return true;
+  }
+  return false;
+}
+
+function freezeDragons(game) {
+  game.freezeTimer = BOOSTERS.freeze.duration;
+  return { isDone: true, message: 'Dragons frozen' };
+}
+
+/**
+ * Removes every crate of the most urgent colour on the board, plus the segments those
+ * crates would have shot (closest to the girl first), so shots still equal segments.
+ */
+function clearColor(game, random) {
+  const color = findColorToClear(game);
+  if (color === null) return { isDone: false, message: 'No colour to clear' };
+
+  const removedCrates = removeCratesWhere(game.grid, (crate) => crate.color === color);
+  removeSegments(game, color, removedCrates * RULES.shotsPerCannon);
+  // Crates above the removed ones drop down a layer, which can block a path.
+  if (!isClearable(game.grid)) rebuildBoard(game, allCrates(game.grid).map((crate) => crate.color), random);
+
+  const label = COLORS[color].label;
+  return { isDone: true, message: `${label[0].toUpperCase()}${label.slice(1)} crates cleared` };
+}
+
+/** The colour of the untargeted segment closest to the girl that still has crates on the board. */
+function findColorToClear(game) {
+  const boardColors = new Set(allCrates(game.grid).map((crate) => crate.color));
+  let best = null;
+  for (const dragon of game.dragons) {
+    const index = dragon.segments.findIndex((segment) => !segment.targeted && boardColors.has(segment.color));
+    if (index < 0) continue;
+    const distance = segmentDistance(dragon, index);
+    if (!best || distance > best.distance) best = { color: dragon.segments[index].color, distance };
+  }
+  return best ? best.color : null;
+}
+
+function removeSegments(game, color, count) {
+  const matches = game.dragons
+    .flatMap((dragon) => dragon.segments.map((segment, index) => ({ dragon, segment, index })))
+    .filter(({ segment }) => segment.color === color && !segment.targeted)
+    .sort((a, b) => segmentDistance(b.dragon, b.index) - segmentDistance(a.dragon, a.index))
+    .slice(0, count);
+
+  for (const { dragon, index } of matches) {
+    const position = segmentPosition(dragon, index);
+    if (isOnScreen(position)) emit(game, 'burst', { ...position, color });
+  }
+  const removed = new Set(matches.map(({ segment }) => segment));
+  for (const dragon of game.dragons) dragon.segments = dragon.segments.filter((segment) => !removed.has(segment));
+  game.destroyedSegments += matches.length;
+}

@@ -22,6 +22,8 @@ export function createGame(levelNumber, coins, random = createRandom(levelSeed(l
     stars: 0, // set on a win
     dragonSpeed: level.settings.dragonSpeed,
     grid: level.grid,
+    pileSettings: level.settings, // kept so the shuffle booster can rebuild the pile the same way
+    freezeTimer: 0, // seconds the dragons stay frozen (freeze booster)
     dragons: level.dragonColors.map((colors, i) => createDragon(i, colors)),
     slots: SLOTS.kinds.map((kind) => ({ kind, cannon: null })),
     flyingCrates: [],
@@ -58,7 +60,7 @@ export function tapCrate(game, col, row) {
     return 'blocked';
   }
 
-  const slotIndex = game.slots.findIndex((slot) => slot.kind === 'open' && !slot.cannon);
+  const slotIndex = game.slots.findIndex((slot) => isOpenSlot(slot) && !slot.cannon);
   if (slotIndex < 0) {
     emit(game, 'shake', { crate });
     emit(game, 'toast', { text: 'Need more cannon slots' });
@@ -69,6 +71,11 @@ export function tapCrate(game, col, row) {
   game.slots[slotIndex].cannon = createCannon(crate.color);
   game.flyingCrates.push({ crate, slotIndex, progress: 0 });
   return 'launched';
+}
+
+/** Open sockets, plus the VIP socket while the extra-slot booster is active. */
+export function isOpenSlot(slot) {
+  return slot.kind === 'open' || slot.kind === 'temporary';
 }
 
 export function tapSlot(game, index) {
@@ -101,6 +108,8 @@ export function update(game, dt) {
 }
 
 function updateDragons(game, dt) {
+  const isFrozen = game.freezeTimer > 0;
+  game.freezeTimer = Math.max(0, game.freezeTimer - dt);
   for (const dragon of game.dragons) {
     dragon.fireTimer = Math.max(0, dragon.fireTimer - dt);
     if (isDefeated(dragon)) {
@@ -108,6 +117,7 @@ function updateDragons(game, dt) {
       dragon.opacity = Math.max(0, dragon.opacity - DRAGON.fadeSpeed * dt);
       continue;
     }
+    if (isFrozen) continue;
     dragon.head += game.dragonSpeed * dt;
     if (hasReachedGirl(dragon)) attackGirl(game, dragon);
   }

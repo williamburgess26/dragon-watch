@@ -1,6 +1,7 @@
 // Wires the game, renderer and UI together and runs the frame loop.
 
 import { RULES, STARS } from './game/config.js';
+import { useBooster } from './game/boosters.js';
 import { createGame, progress, retryCoins, tapCrate, tapSlot, update } from './game/game.js';
 import { applyEvent, createEffects, updateEffects } from './render/effects.js';
 import { hitTest } from './render/layout.js';
@@ -110,6 +111,7 @@ function handleTap(event) {
 
   if (hit.type === 'pause') pause();
   else if (hit.type === 'speed') session.speed = session.speed === 1 ? 2 : 1;
+  else if (hit.type === 'booster') useBooster(game, hit.kind);
   else if (hit.type === 'slot') tapSlot(game, hit.index);
   else if (hit.type === 'crate') tapCrate(game, hit.col, hit.row);
 }

@@ -28,6 +28,7 @@ const PALETTE = {
   hornDark: '#f0952e',
   fireHot: '#ffd23f',
   fireWarm: '#ff7a2f',
+  frost: '#d6f1ffb0',
 };
 
 export function drawField(ctx, layout) {
@@ -95,7 +96,7 @@ function drawHair(ctx, x, y, u) {
   ctx.fill();
 }
 
-export function drawDragon(ctx, layout, dragon, clock) {
+export function drawDragon(ctx, layout, dragon, { clock, isFrozen }) {
   if (dragon.opacity <= 0) return;
   const radius = DRAGON.segmentRadius * layout.scale;
 
@@ -107,10 +108,12 @@ export function drawDragon(ctx, layout, dragon, clock) {
     const { fill, shade } = COLORS[dragon.segments[i].color];
     circle(ctx, point.x, point.y, radius, { fill, stroke: shade });
     circle(ctx, point.x - radius * 0.3, point.y - radius * 0.35, radius * 0.28, { fill: '#ffffff88' });
+    if (isFrozen) circle(ctx, point.x, point.y, radius, { fill: PALETTE.frost, stroke: '#fff' });
   }
   const head = headPosition(dragon);
   const headPoint = toScreen(layout, head);
   drawDragonHead(ctx, headPoint.x, headPoint.y, head.angle, radius * 1.15);
+  if (isFrozen) ellipse(ctx, headPoint.x, headPoint.y, radius * 1.6, radius * 1.3, { fill: PALETTE.frost });
   ctx.globalAlpha = 1;
 
   if (dragon.fireTimer > 0) drawFireBreath(ctx, layout, dragon, clock, radius);

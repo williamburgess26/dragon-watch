@@ -57,6 +57,7 @@ src/game/           rules, no DOM
   path.js           distance-along-a-path maths
   dragon.js         dragon and segment positions
   combat.js         cannons, targeting, shots, hits
+  boosters.js       extra slot, shuffle, freeze, clear a colour
   events.js         emit(): how game code reports what happened
   game.js           game state, player actions, update loop
 src/render/         drawing only
@@ -65,6 +66,7 @@ src/render/         drawing only
   scene.js          plaza, girl, dragons, fire
   panel.js          cannon bar and cannons
   board-view.js     crate board and flying crates
+  boosters-view.js  booster buttons, prices, freeze timer ring
   hud.js            pause, speed, coins, level, progress
   effects.js        particles, shakes, hit flash (visual only)
   renderer.js       draws a full frame
@@ -77,8 +79,8 @@ tests/              node:test tests for the rules and the offline file list
 
 ## Screen layout (portrait, top to bottom)
 
-1. **Plaza:** the girl stands near the bottom centre, with 3 hearts above her. Two serpent dragons enter from the top corners along curved paths. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
-2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (unlock with coins) and 7 is VIP (placeholder).
+1. **Plaza:** the girl stands near the bottom centre, with 3 hearts above her. Four booster buttons sit in the bottom corners, two each side of her. Two serpent dragons enter from the top corners along curved paths. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
+2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (unlock with coins) and 7 is VIP (placeholder, or the +1 slot booster).
 3. **Crate pile:** a 7 × 9 grid where each cell holds a stack of up to 3 coloured crates. Each crate has one arrow, straight or diagonal. Higher layers are drawn raised; covered crates are shaded and show no arrow.
 
 ## Core rules (already built)
@@ -98,6 +100,11 @@ tests/              node:test tests for the rules and the offline file list
 - **Lose:** 0 hearts. The lost screen shows how much of the dragons was cleared, and **Try again** replays the same board.
 - **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level** and **Replay**.
 - **Stars:** one per heart left on a win (3 hearts = 3 stars), from `STARS` in `config.js`.
+- **Boosters:** bought with coins (`BOOSTERS` in `config.js`), charged only when they do something. Buttons dim when unaffordable or unavailable.
+  - **+1 slot (80):** the VIP socket works as a cannon slot for the rest of the level. Once per level.
+  - **Shuffle (40):** rebuilds the remaining crates with the level builder, so the board stays clearable and keeps the same colours.
+  - **Freeze (60):** dragons stand still for 6 seconds while cannons keep firing.
+  - **Clear a colour (120):** picks the colour of the untargeted segment closest to the girl that still has crates, removes all its crates and the segments they would have shot (closest first), so shots still equal segments. If dropping crates blocks the board, it is rebuilt.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
 - **Retry coins:** a retry after a loss, or a restart from pause, starts with the coins the level began with. Coins from a won level are kept on Replay.
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
@@ -139,7 +146,7 @@ tests/              node:test tests for the rules and the offline file list
 
 1. **Stacked 3D pile (done):** layered crates, where lower layers are tappable only once uncovered, plus diagonal arrows. Solvability is tested in `tests/level.test.js`, and the layer rules in `tests/board.test.js`.
 2. **Win/lose polish (done):** star rating, level-complete screen and retry flow.
-3. **Boosters:** +1 temporary slot, shuffle board, freeze dragons and remove one colour.
+3. **Boosters (done):** +1 temporary slot, shuffle board, freeze dragons and remove one colour.
 4. **Random events:** frozen dragon, jammed cannon.
 5. **Meta layer:** level map, daily spin, sign-in rewards and a shop. Stub any ads and purchases.
 6. **Sound effects and haptics:** add on/off toggles in settings.

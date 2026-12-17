@@ -34,6 +34,7 @@ export function drawCannonBar(ctx, layout, slots) {
 
     if (slot.kind === 'locked') drawLockedSlot(ctx, x, y, radius);
     if (slot.kind === 'vip') drawVipSlot(ctx, x, y, radius);
+    if (slot.kind === 'temporary' && !slot.cannon) drawTemporarySlot(ctx, x, y, radius);
 
     const cannon = slot.cannon;
     if (cannon && cannon.arrivalTimer <= 0) {
@@ -53,6 +54,14 @@ function drawLockedSlot(ctx, x, y, radius) {
 function drawVipSlot(ctx, x, y, radius) {
   circle(ctx, x, y, radius * 0.78, { stroke: PALETTE.vip, lineWidth: 3 });
   text(ctx, 'VIP', x, y, { size: radius * 0.48, color: PALETTE.vip });
+}
+
+/** The VIP socket opened by the +1 slot booster, for this level only. */
+function drawTemporarySlot(ctx, x, y, radius) {
+  ctx.setLineDash([5, 5]);
+  circle(ctx, x, y, radius * 0.78, { stroke: PALETTE.vip, lineWidth: 3 });
+  ctx.setLineDash([]);
+  text(ctx, '+1', x, y, { size: radius * 0.48, color: PALETTE.vip });
 }
 
 function drawCannon(ctx, x, y, size, cannon) {

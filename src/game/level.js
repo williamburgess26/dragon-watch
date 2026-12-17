@@ -15,14 +15,18 @@ import { randomInt, shuffle } from './util.js';
 export function createLevel(level, random = Math.random) {
   const settings = levelSettings(level);
   const grid = createGrid();
-  const crates = placeCrates(grid, settings, random);
+  const crates = placeCrates(grid, settings.crateCount, settings, random);
   assignColors(crates, settings.colorCount, random);
   return { settings, grid, crates, dragonColors: dealSegments(crates, random) };
 }
 
-function placeCrates(grid, settings, random) {
+/**
+ * Places up to `count` crates (colour 0) on the grid so they can always be cleared.
+ * Also used by the shuffle booster to rebuild the remaining crates.
+ */
+export function placeCrates(grid, count, settings, random) {
   const crates = [];
-  while (crates.length < settings.crateCount) {
+  while (crates.length < count) {
     const wantsStack = random() < settings.stackShare;
     const crate =
       placeOneCrate(grid, { onStack: wantsStack, settings, random }) ??

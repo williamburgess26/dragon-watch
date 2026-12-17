@@ -1,33 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIRECTIONS, allCrates, canLeave, removeTopCrate } from '../src/game/board.js';
+import { DIRECTIONS, allCrates, isClearable } from '../src/game/board.js';
 import { RULES, levelSettings } from '../src/game/config.js';
 import { createLevel } from '../src/game/level.js';
 import { createRandom } from '../src/game/util.js';
-
-/**
- * Keeps removing any crate that can leave. Removing a crate only lowers a stack and
- * uncovers the crate below, so it never blocks another and greedy is enough.
- */
-function canClearBoard(grid) {
-  let removedOne = true;
-  while (removedOne) {
-    removedOne = false;
-    for (const crate of allCrates(grid)) {
-      if (canLeave(grid, crate)) {
-        removeTopCrate(grid, crate);
-        removedOne = true;
-      }
-    }
-  }
-  return allCrates(grid).length === 0;
-}
 
 test('every generated board can be cleared', () => {
   for (let level = 1; level <= 20; level++) {
     for (let seed = 1; seed <= 25; seed++) {
       const { grid } = createLevel(level, createRandom(seed));
-      assert.ok(canClearBoard(grid), `level ${level}, seed ${seed}`);
+      assert.ok(isClearable(grid), `level ${level}, seed ${seed}`);
     }
   }
 });

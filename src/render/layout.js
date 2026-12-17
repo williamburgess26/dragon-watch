@@ -1,10 +1,16 @@
 // Where everything sits on screen, and what a tap at (x, y) hits.
 // 1 world unit = the canvas width in pixels.
 
-import { FIELD, GRID, SLOTS } from '../game/config.js';
+import { BOOSTERS, FIELD, GRID, SLOTS } from '../game/config.js';
 
 const BOARD_PADDING = 12;
 const LAYER_LIFT = 0.3; // share of a cell each crate layer is drawn above the one below
+
+// Booster buttons sit in the plaza's bottom corners, two each side of the girl.
+const BOOSTER_X = [0.09, 0.22, 0.78, 0.91]; // centres, as a share of the width
+const BOOSTER_RADIUS = 0.05; // share of the width
+const BOOSTER_RAISE = 0.075; // how far above the plaza's bottom edge, as a share of the width
+const BOOSTER_TAP_MARGIN = 6; // extra pixels around each button that still count as a tap
 
 export function computeLayout(width, height) {
   const scale = width;
@@ -39,6 +45,12 @@ export function computeLayout(width, height) {
       x: (width - cell * GRID.cols) / 2,
       y: boardTop + (boardHeight - cell * pileRows) / 2 + headroom,
     },
+    boosters: Object.keys(BOOSTERS).map((kind, i) => ({
+      kind,
+      x: BOOSTER_X[i] * width,
+      y: fieldHeight - BOOSTER_RAISE * width,
+      radius: BOOSTER_RADIUS * width,
+    })),
     pauseButton: { x: 30, y: 30, radius: 20 },
     speedButton: { x: width - 84, y: 12, width: 70, height: 34 },
   };
@@ -58,7 +70,7 @@ export function cellRect(layout, col, row, layer = 0) {
   return { x: x + col * cell, y: y + row * cell - layer * lift, size: cell };
 }
 
-/** Returns { type: 'pause' | 'speed' | 'slot' | 'crate', ... } or null. Reads the grid, never changes it. */
+/** Returns { type: 'pause' | 'speed' | 'booster' | 'slot' | 'crate', ... } or null. Reads the grid, never changes it. */
 export function hitTest(layout, x, y, grid) {
   const pause = layout.pauseButton;
   if (Math.hypot(x - pause.x, y - pause.y) <= pause.radius + 8) return { type: 'pause' };
@@ -67,6 +79,11 @@ export function hitTest(layout, x, y, grid) {
   if (x >= speed.x && x <= speed.x + speed.width && y >= speed.y && y <= speed.y + speed.height) {
     return { type: 'speed' };
   }
+
+  const booster = layout.boosters.find(
+    (button) => Math.hypot(x - button.x, y - button.y) <= button.radius + BOOSTER_TAP_MARGIN,
+  );
+  if (booster) return { type: 'booster', kind: booster.kind };
 
   const bar = layout.slotBar;
   if (y >= bar.top && y < bar.top + bar.height) {

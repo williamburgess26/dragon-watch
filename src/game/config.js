@@ -18,13 +18,14 @@ export const PILE = {
   maxDiagonalShare: 0.45,
 };
 
+// `label` is the plain colour word players see in messages.
 export const COLORS = [
-  { name: 'coral', fill: '#ff6b5b', shade: '#c9443a' },
-  { name: 'teal', fill: '#1fbfae', shade: '#138a7e' },
-  { name: 'sun', fill: '#ffc23d', shade: '#c98a0f' },
-  { name: 'violet', fill: '#8a6bff', shade: '#5a3fd1' },
-  { name: 'leaf', fill: '#62c95a', shade: '#3a933a' },
-  { name: 'sky', fill: '#3ea2ff', shade: '#1f6fc4' },
+  { name: 'coral', label: 'red', fill: '#ff6b5b', shade: '#c9443a' },
+  { name: 'teal', label: 'teal', fill: '#1fbfae', shade: '#138a7e' },
+  { name: 'sun', label: 'yellow', fill: '#ffc23d', shade: '#c98a0f' },
+  { name: 'violet', label: 'purple', fill: '#8a6bff', shade: '#5a3fd1' },
+  { name: 'leaf', label: 'green', fill: '#62c95a', shade: '#3a933a' },
+  { name: 'sky', label: 'blue', fill: '#3ea2ff', shade: '#1f6fc4' },
 ];
 
 export const FIELD = { width: 1, height: 0.64 };
@@ -60,6 +61,14 @@ export const RULES = {
   unlockCost: 100,
   winBonus: 50,
   winDelay: 0.8, // pause after the last hit before the win screen
+};
+
+// Boosters, bought with coins during a level. Listed in the order their buttons appear.
+export const BOOSTERS = {
+  extraSlot: { cost: 80 }, // the VIP socket works as a cannon slot for the rest of the level
+  shuffle: { cost: 40, attempts: 5 }, // rebuild tries before giving up (and not charging)
+  freeze: { cost: 60, duration: 6 }, // seconds the dragons stand still
+  clearColor: { cost: 120 }, // removes one colour's crates and their segments
 };
 
 // Stars for a win, by hearts left: a win with no hearts lost earns all three.

@@ -54,3 +54,39 @@ export function canLeave(grid, crate) {
 export function removeTopCrate(grid, crate) {
   grid[crate.row][crate.col].pop();
 }
+
+/** Takes every crate matching `shouldRemove` out of its stack; crates above drop down. Returns how many. */
+export function removeCratesWhere(grid, shouldRemove) {
+  let removed = 0;
+  for (const stacks of grid) {
+    stacks.forEach((stack, col) => {
+      const kept = stack.filter((crate) => !shouldRemove(crate));
+      removed += stack.length - kept.length;
+      kept.forEach((crate, layer) => {
+        crate.layer = layer;
+      });
+      stacks[col] = kept;
+    });
+  }
+  return removed;
+}
+
+/**
+ * True when every crate can eventually leave. Removing a crate only lowers a stack
+ * and uncovers the one below, so it never blocks another: removing any crate that
+ * can leave, until none can, is enough to decide it.
+ */
+export function isClearable(grid) {
+  const copy = grid.map((stacks) => stacks.map((stack) => [...stack]));
+  let removedOne = true;
+  while (removedOne) {
+    removedOne = false;
+    for (const crate of allCrates(copy)) {
+      if (canLeave(copy, crate)) {
+        removeTopCrate(copy, crate);
+        removedOne = true;
+      }
+    }
+  }
+  return allCrates(copy).length === 0;
+}

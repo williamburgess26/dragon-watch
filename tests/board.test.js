@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canLeave, createGrid, isUncovered } from '../src/game/board.js';
+import { canLeave, createGrid, isClearable, isUncovered, removeCratesWhere } from '../src/game/board.js';
 import { RULES } from '../src/game/config.js';
 import { createGame, tapCrate } from '../src/game/game.js';
 import { createRandom } from '../src/game/util.js';
@@ -73,4 +73,28 @@ test('tapping a blocked top crate leaves the whole stack in place', () => {
 
   assert.equal(tapCrate(game, 3, 4), 'blocked');
   assert.deepEqual(grid[4][3], [bottom, top]);
+});
+
+test('two crates pointing at each other make a board that cannot be cleared', () => {
+  const grid = createGrid();
+  stackCrate(grid, 2, 4, 'right');
+  stackCrate(grid, 4, 4, 'left');
+  assert.equal(isClearable(grid), false);
+
+  grid[4][4][0].direction = 'down';
+  assert.equal(isClearable(grid), true, 'turning one away frees both');
+});
+
+test('removing a crate from a stack drops the crates above it a layer', () => {
+  const grid = createGrid();
+  stackCrate(grid, 3, 4, 'up', 0);
+  stackCrate(grid, 3, 4, 'up', 1);
+  const top = stackCrate(grid, 3, 4, 'up', 0);
+  assert.equal(
+    removeCratesWhere(grid, (crate) => crate.color === 1),
+    1,
+  );
+  assert.equal(grid[4][3].length, 2);
+  assert.equal(top.layer, 1);
+  assert.equal(grid[4][3][1], top);
 });
