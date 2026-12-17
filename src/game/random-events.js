@@ -50,11 +50,13 @@ function jammableSlots(game) {
 
 export function iceDragon(game, dragonIndex) {
   game.dragons[dragonIndex].iceTimer = RANDOM_EVENTS.iceDuration;
+  emit(game, 'ice-storm', { dragonIndex });
   emit(game, 'toast', { text: 'Ice storm! A dragon is frozen solid' });
 }
 
 export function jamCannon(game, slotIndex) {
   game.slots[slotIndex].cannon.jamTimer = RANDOM_EVENTS.jamDuration;
+  emit(game, 'jam', { slotIndex });
   emit(game, 'toast', { text: 'Cannon jammed! Tap it to fix' });
 }
 
@@ -64,5 +66,6 @@ export function unjamCannon(game, slotIndex) {
   if (!cannon || cannon.jamTimer <= 0) return false;
   cannon.jamTimer = 0;
   emit(game, 'burst', { ...slotPosition(slotIndex), color: cannon.color });
+  emit(game, 'unjam', { slotIndex });
   return true;
 }

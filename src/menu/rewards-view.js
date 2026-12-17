@@ -6,7 +6,7 @@ import { button, describeReward, element, rewardPicture } from './dom.js';
 
 const PICTURE_SIZE = 40;
 
-export function buildRewardsPanel({ meta, today, ui, refresh }) {
+export function buildRewardsPanel({ meta, today, ui, feedback, refresh }) {
   const dueIndex = signInRewardDue(meta, today);
   // Already claimed today: the cards up to today's are done.
   const claimedCount = dueIndex ?? ((meta.signIn.streak - 1) % META.signInRewards.length) + 1;
@@ -27,6 +27,7 @@ export function buildRewardsPanel({ meta, today, ui, refresh }) {
           className: 'go',
           onClick: () => {
             const index = claimSignIn(meta, today);
+            feedback.play('reward');
             ui.showDialog({
               title: `Day ${index + 1} reward`,
               message: describeReward(META.signInRewards[index]),

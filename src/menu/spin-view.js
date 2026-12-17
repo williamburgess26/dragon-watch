@@ -2,16 +2,15 @@
 
 import { COLORS, META } from '../game/config.js';
 import { canSpin, spinWheel } from '../game/rewards.js';
-import { button, describeReward, element } from './dom.js';
+import { button, describeReward, element, svgElement } from './dom.js';
 
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const WHEEL_RADIUS = 96; // in the wheel's own SVG units
 const LABEL_RADIUS = 62;
 const SPIN_TURNS = 5; // whole turns before landing, so it feels like a spin
 const SPIN_MS = 3600; // matches the transition in menu.css
 const SHORT_NAMES = { extraSlot: '+1 Slot', shuffle: 'Shuffle', freeze: 'Freeze', clearColor: 'Clear' };
 
-export function buildSpinPanel({ meta, today, ui, refresh }) {
+export function buildSpinPanel({ meta, today, ui, feedback, refresh }) {
   const wheel = element('div', { className: 'wheel' }, [buildWheelFace()]);
   const isAvailable = canSpin(meta, today);
   const spinButton = button(isAvailable ? 'Spin!' : 'Next free spin tomorrow', {
@@ -21,16 +20,17 @@ export function buildSpinPanel({ meta, today, ui, refresh }) {
       spinButton.disabled = true;
       const index = spinWheel(meta, today, Math.random);
       turnWheelTo(wheel, index);
+      const isAnimated = !prefersReducedMotion();
+      if (isAnimated) feedback.play('spin');
       const prize = META.spinPrizes[index];
-      setTimeout(
-        () =>
-          ui.showDialog({
-            title: 'You won!',
-            message: describeReward(prize),
-            buttons: [{ label: 'Great', style: 'go', onClick: refresh }],
-          }),
-        prefersReducedMotion() ? 0 : SPIN_MS,
-      );
+      setTimeout(() => {
+        feedback.play('reward');
+        ui.showDialog({
+          title: 'You won!',
+          message: describeReward(prize),
+          buttons: [{ label: 'Great', style: 'go', onClick: refresh }],
+        });
+      }, isAnimated ? SPIN_MS : 0);
     },
   });
   const adButton = button('Watch an ad for another spin', {
@@ -57,10 +57,11 @@ function turnWheelTo(wheel, index) {
 }
 
 function buildWheelFace() {
-  const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
-  svg.setAttribute('viewBox', '-100 -100 200 200');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `Prize wheel: ${META.spinPrizes.map(describeReward).join(', ')}`);
+  const svg = svgElement('svg', {
+    viewBox: '-100 -100 200 200',
+    role: 'img',
+    'aria-label': `Prize wheel: ${META.spinPrizes.map(describeReward).join(', ')}`,
+  });
   META.spinPrizes.forEach((prize, i) => svg.append(buildWedge(prize, i)));
   svg.append(svgElement('circle', { r: 16, class: 'wheel-hub' }));
   return svg;
@@ -90,10 +91,4 @@ function buildWedge(prize, index) {
 function pointOnCircle(angle, radius) {
   const radians = ((angle - 90) * Math.PI) / 180;
   return [Math.cos(radians) * radius, Math.sin(radians) * radius];
-}
-
-function svgElement(tag, attributes) {
-  const node = document.createElementNS(SVG_NAMESPACE, tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  return node;
 }

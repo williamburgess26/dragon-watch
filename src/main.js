@@ -2,12 +2,15 @@
 
 import { useBooster } from './game/boosters.js';
 import { createGame, tapCrate, tapSlot, update } from './game/game.js';
-import { createMeta, settleWin } from './game/meta.js';
+import { createMeta, settleWin, toggleSetting } from './game/meta.js';
 import { showLevelComplete, showLevelIntro, showLevelLost, showPause } from './level-dialogs.js';
 import { createMenu } from './menu/menu.js';
 import { applyEvent, createEffects, updateEffects } from './render/effects.js';
 import { hitTest } from './render/layout.js';
 import { createRenderer } from './render/renderer.js';
+import { createFeedback } from './sound/feedback.js';
+import { vibrate } from './sound/haptics.js';
+import { createSynth } from './sound/synth.js';
 import { createUi } from './ui.js';
 
 const MAX_FRAME_SECONDS = 0.05; // avoids a huge jump after the tab was in the background
@@ -19,9 +22,17 @@ const ui = createUi({
   card: document.getElementById('dialog'),
   toast: document.getElementById('toast'),
 });
+const synth = createSynth();
+const feedback = createFeedback({
+  getSettings: () => session.meta.settings,
+  playNotes: synth.play,
+  vibrate,
+  now: () => performance.now() / 1000,
+});
 const menu = createMenu({
   root: document.getElementById('menu'),
   ui,
+  feedback,
   getMeta: () => session.meta,
   getToday: today,
   onPlay: (level) => startLevel(level),
@@ -60,7 +71,17 @@ function restart() {
 
 function pause() {
   session.paused = true;
-  showPause(ui, session.game, { onContinue: resume, onRestart: restart, onMap: showMap });
+  showPause(ui, session.game, {
+    isSoundOn: session.meta.settings.isSoundOn,
+    onContinue: resume,
+    onRestart: restart,
+    onToggleSound: () => {
+      toggleSetting(session.meta, 'isSoundOn');
+      feedback.play('toggle');
+      pause();
+    },
+    onMap: showMap,
+  });
 }
 
 function showMap() {
@@ -114,6 +135,7 @@ function handleGameEvents() {
   const game = session.game;
   for (const event of game.events) {
     applyEvent(session.effects, event);
+    feedback.handleEvent(event);
     if (event.type === 'toast') ui.showToast(event.text);
     if (event.type === 'won') handleWin();
     if (event.type === 'lost') showLevelLost(ui, game, { onRetry: restart, onMap: showMap });
@@ -147,6 +169,12 @@ function boot(saved) {
 
 new ResizeObserver(() => renderer.resize()).observe(canvas);
 canvas.addEventListener('pointerdown', handleTap);
+// Audio may only start from a tap, so every tap tries until it's running.
+for (const type of ['pointerup', 'touchend', 'keydown']) window.addEventListener(type, synth.unlock);
+// Every button on the menus and dialogs clicks.
+document.querySelector('.game').addEventListener('click', (event) => {
+  if (event.target.closest('button')) feedback.play('tap');
+});
 window.addEventListener('keydown', handleKey);
 
 // Lets the installed Home Screen app run offline. Where registration isn't allowed

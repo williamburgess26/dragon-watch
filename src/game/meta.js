@@ -1,5 +1,6 @@
 // The player's progress between levels: coins, owned boosters, the furthest level
-// reached and best stars, plus the shop. Levels start from it, and only a win writes back.
+// reached and best stars, the shop, and the sound and vibration settings.
+// Levels start from it, and only a win writes back.
 
 import { BOOSTERS, META, RULES } from './config.js';
 
@@ -15,7 +16,13 @@ export function createMeta() {
     bestStars: {}, // level number -> best stars earned
     lastSpinDay: null, // 'YYYY-MM-DD' of the last daily spin
     signIn: { lastDay: null, streak: 0 }, // days claimed in a row
+    settings: { isSoundOn: true, isVibrationOn: true },
   };
+}
+
+/** Flips one on/off setting, for example 'isSoundOn'. */
+export function toggleSetting(meta, name) {
+  meta.settings[name] = !meta.settings[name];
 }
 
 export function isLevelUnlocked(meta, level) {

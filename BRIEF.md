@@ -9,8 +9,10 @@ This folder is the starting point. The first draft is already rebuilt as a clean
 1. **Rules and drawing stay separate.**
    - `src/game/` holds the rules only. It never touches the DOM, canvas, `window` or timers. It must run in Node so it can be tested.
    - `src/render/` only draws. It reads game state and never changes it.
-   - `src/ui.js` handles the HTML dialogs and toasts, `src/level-dialogs.js` the dialogs around a level, and `src/menu/` the home screens (HTML). `src/main.js` wires everything together.
-2. **The game talks to the UI through events.** Game functions push `{ type, ... }` objects onto `game.events`, for example `burst`, `shake`, `toast`, `girl-hit`, `won` and `lost`. `main.js` handles them and clears the list. No callbacks from game code into the UI.
+   - `src/ui.js` handles the HTML dialogs and toasts, `src/level-dialogs.js` the dialogs around a level, and `src/menu/` the home screens (HTML).
+   - `src/sound/` plays sounds and vibrations. It only listens: game code never calls it.
+   - `src/main.js` wires everything together.
+2. **The game talks to the UI through events.** Game functions push `{ type, ... }` objects onto `game.events`, for example `burst`, `shake`, `toast`, `girl-hit`, `shot`, `segment-hit`, `won` and `lost`. `main.js` passes each one to the effects and to the sound feedback, then clears the list. No callbacks from game code into the UI.
 3. **Every gameplay number lives in `src/game/config.js`.** Speeds, counts, costs and timings all go there. Visual-only sizes and colours go in a named constant at the top of the render file that uses them. No unexplained numbers in code.
 4. **Small, single-purpose pieces.**
    - Files stay under about 200 lines and functions under about 40.
@@ -43,7 +45,7 @@ This folder is the starting point. The first draft is already rebuilt as a clean
 index.html          page shell: canvas, dialog, toast, Home Screen tags
 style.css           page and dialog styles, full-screen Home Screen layout
 menu.css            home screen styles: top bar and level map
-menu-panels.css     home screen styles: spin wheel, rewards, shop
+menu-panels.css     home screen styles: spin wheel, rewards, shop, settings
 manifest.webmanifest  Home Screen app name, colours and icons
 service-worker.js   offline cache (APP_FILES, CACHE_VERSION)
 icons/              Home Screen icons (generated, don't edit by hand)
@@ -58,6 +60,7 @@ src/menu/           home screens (HTML), shown between levels
   spin-view.js      daily prize wheel (SVG); the ad spin is a stub
   rewards-view.js   7-day sign-in calendar
   shop-view.js      booster bundles for coins; real-money items are stubs
+  settings-view.js  sound and vibration switches
   dom.js            element helpers, booster and coin pictures, reward wording
 src/game/           rules, no DOM
   config.js         all gameplay numbers, colours, paths, level settings
@@ -70,9 +73,14 @@ src/game/           rules, no DOM
   boosters.js       extra slot, shuffle, freeze, clear a colour
   random-events.js  ice storms and jammed cannons during a level
   events.js         emit(): how game code reports what happened
-  meta.js           progress between levels: coins, boosters, stars, map, shop
+  meta.js           progress between levels: coins, boosters, stars, map, shop, settings
   rewards.js        daily spin and sign-in streak (dates passed in as YYYY-MM-DD)
   game.js           game state, player actions, update loop
+src/sound/          sounds and vibrations, driven by game events
+  sounds.js         sound recipes: lists of synthesised notes, no sound files
+  synth.js          plays recipes with the Web Audio API; starts on the first tap
+  haptics.js        vibration patterns; only where the browser allows it
+  feedback.js       which event plays which sound, settings, no rapid repeats
 src/render/         drawing only
   layout.js         screen layout and tap hit-testing
   shapes.js         canvas primitives
@@ -127,7 +135,8 @@ tests/              node:test tests for the rules and the offline file list
 - **Daily spin:** one free spin per calendar day for a prize from `META.spinPrizes` (coins or a booster). "Watch an ad" is a stub that only shows a toast.
 - **Sign-in rewards:** claim once a day from `META.signInRewards`. Claiming on the next day moves along the 7 days, and after day 7 it starts again. Missing a day starts again at day 1. On opening the app, the rewards screen comes first if today's reward is unclaimed.
 - **Shop:** booster bundles for coins (`META.shop`). Real-money items (`isPurchase`) are stubs: they show "Purchases are not set up yet. Nothing was charged." and give nothing.
-- **Saving:** `meta` lives in memory until step 7, so closing the app starts over.
+- **Sound and vibration:** both start on. Switches are on the Settings screen (gear tab), and Sound is also in the pause menu. Each game event in `EVENT_SOUNDS` (`src/sound/feedback.js`) plays a sound, and the big moments also vibrate. The same sound never repeats within 0.05 s, so rapid fire doesn't stack. Sounds are synthesised, so they work offline with nothing to cache. Vibration only works where the browser allows it (mostly Android). iPhone and iPad don't, so the switch is greyed out there with a note.
+- **Saving:** `meta` (including settings) lives in memory until step 7, so closing the app starts over.
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
 
 ## Look (original)
@@ -170,7 +179,7 @@ tests/              node:test tests for the rules and the offline file list
 3. **Boosters (done):** +1 temporary slot, shuffle board, freeze dragons and remove one colour.
 4. **Random events (done):** frozen dragon, jammed cannon.
 5. **Meta layer (done):** level map, daily spin, sign-in rewards and a shop. Ads and purchases are stubs.
-6. **Sound effects and haptics:** add on/off toggles in settings.
+6. **Sound effects and haptics (done):** on/off switches in settings, and sound in the pause menu.
 7. **Save progress:** store it locally.
 
 ## Acceptance checks

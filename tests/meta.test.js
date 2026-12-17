@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { useBooster } from '../src/game/boosters.js';
 import { META, RULES } from '../src/game/config.js';
 import { createGame, update } from '../src/game/game.js';
-import { buyShopItem, createMeta, isLevelUnlocked, mapLevels, settleWin } from '../src/game/meta.js';
+import { buyShopItem, createMeta, isLevelUnlocked, mapLevels, settleWin, toggleSetting } from '../src/game/meta.js';
 import { canSpin, claimSignIn, daysBetween, signInRewardDue, spinWheel } from '../src/game/rewards.js';
 import { createRandom } from '../src/game/util.js';
 
@@ -122,4 +122,13 @@ test('missing a day starts the sign-in streak again', () => {
   assert.equal(signInRewardDue(meta, '2026-12-12'), 2);
   assert.equal(signInRewardDue(meta, '2026-12-13'), 0);
   assert.equal(claimSignIn(meta, '2026-12-13'), 0);
+});
+
+test('sound and vibration start on and switch off and on independently', () => {
+  const meta = createMeta();
+  assert.deepEqual(meta.settings, { isSoundOn: true, isVibrationOn: true });
+  toggleSetting(meta, 'isSoundOn');
+  assert.deepEqual(meta.settings, { isSoundOn: false, isVibrationOn: true });
+  toggleSetting(meta, 'isSoundOn');
+  assert.equal(meta.settings.isSoundOn, true);
 });

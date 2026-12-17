@@ -13,7 +13,7 @@ const RESULT_MESSAGES = {
   'purchase-unavailable': 'Purchases are not set up yet. Nothing was charged.',
 };
 
-export function buildShopPanel({ meta, ui, refresh }) {
+export function buildShopPanel({ meta, ui, feedback, refresh }) {
   const stock = Object.entries(meta.boosterStock).map(([kind, count]) =>
     element('li', { className: 'stock-item', attributes: { 'aria-label': `${BOOSTER_NAMES[kind]}: ${count}` } }, [
       boosterPicture(kind, STOCK_PICTURE_SIZE),
@@ -29,6 +29,7 @@ export function buildShopPanel({ meta, ui, refresh }) {
         className: item.isPurchase ? 'buy stub' : 'buy',
         onClick: () => {
           const result = buyShopItem(meta, item.id);
+          feedback.play(result === 'bought' ? 'coins' : 'denied');
           if (result === 'bought') {
             ui.showToast(`Bought ${itemName(item)}`);
             refresh();

@@ -109,6 +109,48 @@
   text-decoration: line-through 3px;
 }
 
+/* ---------- settings ---------- */
+
+.settings { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #ebe5f6;
+  text-align: left;
+}
+.setting-text { display: flex; flex: 1; flex-direction: column; gap: 2px; }
+.setting-name { font-weight: 700; }
+.setting-note { color: #6a6185; font-size: 13px; }
+.switch {
+  flex: none;
+  position: relative;
+  width: 56px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #b8b2c8;
+  transition: background 0.2s;
+}
+.switch[aria-checked='true'] { background: #4fb84a; }
+.switch:disabled { opacity: 0.5; cursor: default; }
+.switch-knob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 3px #0003;
+  transition: translate 0.2s;
+}
+.switch[aria-checked='true'] .switch-knob { translate: 24px 0; }
+
 @media (prefers-reduced-motion: reduce) {
   .wheel { transition: none; }
+  .switch, .switch-knob { transition: none; }
 }

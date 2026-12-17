@@ -57,6 +57,7 @@ function fire(game, cannon, slotIndex) {
   cannon.shotsLeft -= 1;
   cannon.cooldown = RULES.fireInterval;
   cannon.recoil = RULES.recoilTime;
+  emit(game, 'shot', { slotIndex });
 
   const from = slotPosition(slotIndex);
   game.shots.push({
@@ -111,4 +112,5 @@ function destroySegment(game, dragon, index, position) {
   game.coins += RULES.coinsPerSegment;
   game.coinsEarned += RULES.coinsPerSegment;
   emit(game, 'burst', { x: position.x, y: position.y, color: segment.color });
+  emit(game, 'segment-hit');
 }

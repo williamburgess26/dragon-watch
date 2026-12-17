@@ -19,31 +19,36 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 8px;
   background: #3a3f6e; /* the cannon bar colour, a step lighter than the page edges */
 }
 .coin-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 6px;
+  gap: 4px;
+  padding: 4px 9px 4px 4px;
   border-radius: 999px;
   background: #00000040;
   color: #fff;
   font-weight: 700;
 }
-.tabs { display: flex; gap: 6px; margin-left: auto; }
+.tabs { display: flex; gap: 4px; margin-left: auto; }
 .tab {
   position: relative;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 9px;
   border: 0;
   border-radius: 12px;
   background: #4b5190;
   color: #fff;
 }
+.menu .tab { font-size: 15px; }
 .tab.active { background: #fff8ec; color: var(--stage); }
+.icon-tab { display: grid; place-items: center; width: 38px; padding: 0; }
+.gear { width: 22px; height: 22px; fill: currentColor; }
+.gear-hole { fill: #4b5190; }
+.tab.active .gear-hole { fill: #fff8ec; }
 .news-dot {
   position: absolute;
   top: -3px;

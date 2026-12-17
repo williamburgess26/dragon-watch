@@ -28,6 +28,7 @@ export function useBooster(game, kind, random = Math.random) {
   const { cost } = BOOSTERS[kind];
   const isOwned = game.boosterStock[kind] > 0;
   if (!isOwned && game.coins < cost) {
+    emit(game, 'denied');
     emit(game, 'toast', { text: `${BOOSTER_NAMES[kind]} needs ${cost} coins` });
     return false;
   }

@@ -5,7 +5,7 @@ A portrait colour-match puzzle game: tap arrow crates to free them, and they bec
 - **Play:** `npm start`, then open the address it prints. Any static server works; opening the file directly doesn't, because the game uses ES modules.
 - **Test:** `npm test` (Node 20+, nothing to install).
 - **Rules, structure and code standards:** see `BRIEF.md`.
-- **Not yet:** progress (coins, stars, boosters, streaks) is kept only while the app is open. Ads and real-money purchases are placeholders that never charge.
+- **Not yet:** progress (coins, stars, boosters, streaks) is kept only while the app is open. Ads and real-money purchases are placeholders that never charge. Vibration only works on phones whose browser allows it (not iPhone or iPad).
 
 ## Put it on an iPad Home Screen
 

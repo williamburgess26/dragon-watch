@@ -39,6 +39,7 @@ test('a booster the player cannot afford does nothing and says why', () => {
   assert.equal(game.freezeTimer, 0);
   assert.equal(game.coins, BOOSTERS.freeze.cost - 1);
   assert.ok(game.events.some((event) => event.type === 'toast' && event.text.includes('coins')));
+  assert.ok(game.events.some((event) => event.type === 'denied'), 'plays the no sound');
 });
 
 test('+1 slot turns the VIP socket into a cannon slot, once per level', () => {

@@ -5,6 +5,7 @@ import { BOOSTER_NAMES } from '../game/boosters.js';
 import { drawBoosterIcon } from '../render/boosters-view.js';
 
 const MAX_PIXEL_RATIO = 2;
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 /** element('div', { className, text, attributes }, [children]) */
 export function element(tag, { className, text, attributes = {} } = {}, children = []) {
@@ -13,6 +14,12 @@ export function element(tag, { className, text, attributes = {} } = {}, children
   if (text !== undefined) node.textContent = text;
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   node.append(...children);
+  return node;
+}
+
+export function svgElement(tag, attributes = {}) {
+  const node = document.createElementNS(SVG_NAMESPACE, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   return node;
 }
 

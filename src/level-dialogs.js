@@ -15,13 +15,14 @@ export function showLevelIntro(ui, game, { onPlay, onMap }) {
   });
 }
 
-export function showPause(ui, game, { onContinue, onRestart, onMap }) {
+export function showPause(ui, game, { isSoundOn, onContinue, onRestart, onToggleSound, onMap }) {
   ui.showDialog({
     title: 'Paused',
     message: `Level ${game.level}`,
     buttons: [
       { label: 'Continue', style: 'go', onClick: onContinue },
       { label: 'Restart', onClick: onRestart },
+      { label: isSoundOn ? 'Sound: on' : 'Sound: off', onClick: onToggleSound },
       { label: 'Back to map', onClick: onMap },
     ],
   });

@@ -58,6 +58,17 @@ test('a cannon only destroys segments of its own colour', () => {
   assert.ok(game.destroyedSegments <= RULES.shotsPerCannon);
 });
 
+test('freeing a crate, each shot and each hit are reported for sounds', () => {
+  const game = newGame();
+  const free = crates(game).find((crate) => canLeave(game.grid, crate));
+  tapCrate(game, free.col, free.row);
+  run(game, 20);
+  const count = (type) => game.events.filter((event) => event.type === type).length;
+  assert.equal(count('crate-launched'), 1);
+  assert.ok(count('shot') > 0);
+  assert.equal(count('segment-hit'), game.destroyedSegments);
+});
+
 test('a dragon reaching the girl costs a heart and is knocked back', () => {
   const game = newGame();
   const dragon = game.dragons[0];

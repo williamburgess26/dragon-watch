@@ -70,6 +70,16 @@ test('tapping a jammed cannon fixes it straight away', () => {
   assert.ok(cannon.shotsLeft < RULES.shotsPerCannon, 'it fires on the next frame');
 });
 
+test('ice storms, jams and fixes are reported for sounds', () => {
+  const game = createGame(1, RULES.startingCoins);
+  placeCannon(game);
+  iceDragon(game, 0);
+  jamCannon(game, 0);
+  tapSlot(game, 0);
+  const types = game.events.map((event) => event.type);
+  assert.ok(['ice-storm', 'jam', 'unjam'].every((type) => types.includes(type)));
+});
+
 test('an iced dragon stops, cannot be shot, and thaws after the ice storm', () => {
   const game = createGame(1, RULES.startingCoins);
   const dragon = game.dragons[0];

@@ -73,6 +73,7 @@ export function tapCrate(game, col, row) {
   removeTopCrate(game.grid, crate);
   game.slots[slotIndex].cannon = createCannon(crate.color);
   game.flyingCrates.push({ crate, slotIndex, progress: 0 });
+  emit(game, 'crate-launched', { slotIndex });
   return 'launched';
 }
 
@@ -87,11 +88,13 @@ export function tapSlot(game, index) {
 
   if (slot.kind === 'locked') {
     if (game.coins < RULES.unlockCost) {
+      emit(game, 'denied');
       emit(game, 'toast', { text: `Unlock needs ${RULES.unlockCost} coins` });
       return;
     }
     game.coins -= RULES.unlockCost;
     slot.kind = 'open';
+    emit(game, 'slot-unlocked', { slotIndex: index });
     emit(game, 'toast', { text: 'Slot unlocked' });
   } else if (slot.kind === 'vip') {
     emit(game, 'toast', { text: 'VIP slot (placeholder)' });
