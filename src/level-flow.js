@@ -2,9 +2,10 @@
 // A level starts from the saved coins and boosters, and only a win writes back (settleWin),
 // so a loss, a restart or leaving for the map costs nothing.
 
-import { HINTS } from './game/config.js';
+import { HINTS, RULES } from './game/config.js';
 import { createGame } from './game/game.js';
-import { markTipSeen, settleWin, toggleSetting } from './game/meta.js';
+import { markTipSeen, settleLoss, settleWin, toggleSetting } from './game/meta.js';
+import { canContinue, continueLevel } from './game/outcome.js';
 import { TUTORIAL_TIP, eventTip, levelTip } from './game/tips.js';
 import { showLevelComplete, showLevelIntro, showLevelLost, showPause, showTip } from './level-dialogs.js';
 import { createEffects } from './render/effects.js';
@@ -93,8 +94,26 @@ export function createLevelFlow({ session, ui, feedback, loop, showMenu, savePro
     });
   }
 
+  /** The coins a loss keeps are added when the player leaves the lost screen, not if they continue. */
   function handleLoss() {
-    showLevelLost(ui, session.game, { onRetry: restart, onMap: showMap });
+    const { game } = session;
+    const isAffordable = game.coins >= RULES.continueCost;
+    showLevelLost(ui, game, {
+      onContinue: canContinue(game) && isAffordable ? carryOn : null,
+      onRetry: () => leaveLostLevel(restart),
+      onMap: () => leaveLostLevel(showMap),
+    });
+  }
+
+  function carryOn() {
+    continueLevel(session.game);
+    resume();
+  }
+
+  function leaveLostLevel(next) {
+    settleLoss(session.meta, session.game);
+    saveProgress();
+    next();
   }
 
   return { startLevel, pause, noteEvent, handleWin, handleLoss };

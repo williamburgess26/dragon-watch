@@ -82,6 +82,7 @@ src/game/           rules, no DOM
   tips.js           "New!" tips: which to show on a level intro or the first time an event happens
   meta.js           progress between levels: coins, boosters, stars, map, shop, settings
   rewards.js        daily spin and sign-in streak (dates passed in as YYYY-MM-DD)
+  outcome.js        after a level ends: continue for +1 heart, coins a loss keeps
   save-data.js      progress to save data and back; fills in or repairs anything broken
   game.js           game state, player actions, update loop
 src/sound/          sounds and vibrations, driven by game events
@@ -103,6 +104,7 @@ src/render/         drawing only
   effects.js        particles, shakes, blocker outline, hit flash (visual only)
   renderer.js       draws a full frame
 tests/              node:test tests for the rules and the offline file list
+  playtest-bot.js   a simple hint-following player, used by difficulty.test.js
 ```
 
 **Running it:**
@@ -121,6 +123,10 @@ tests/              node:test tests for the rules and the offline file list
 - **Layers:** a crate is tappable only once nothing sits on it. A crate slides at its own height: it passes over stacks lower than its layer and is stopped by any stack that reaches its layer.
 - **Diagonal arrows:** a diagonal crate checks only the cells on its diagonal.
 - **Pile by level:** 2 layers from level 1, a third from level 4. Stacking and diagonal arrows grow a little each level (`PILE` and `levelSettings` in `config.js`).
+- **Difficulty curve (`DIFFICULTY` in `config.js`):** dragon speed and crate count rise each level, then level off (speed by about level 14, crates by level 8), so late levels stay fair.
+  - Every 10th level is a **boss**: faster dragons and 6 more crates, with a Boss badge on the map and a warning on the intro.
+  - The 5th of each ten is a **breather**: slower dragons and 9 fewer crates.
+  - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a few late levels, which is the intended challenge.
 - **When a crate leaves:** it flies to the first free open socket and becomes a cannon with 3 shots.
 - **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
 - **Blocked crate:** it shakes, and the first crate in its way gets a red outline for a moment.
@@ -131,7 +137,9 @@ tests/              node:test tests for the rules and the offline file list
 - **Clogging:** a cannon whose colour isn't on screen waits and blocks its socket. This is the core tension. A waiting cannon is dimmed with a "..." bubble.
 - **Danger warning:** once a dragon's head is within `DANGER.warningDistance` of the girl, the plaza's sides pulse red (stronger as it gets closer) and a warning sound plays once per approach.
 - **Dragon reaches the girl:** she loses 1 heart and that dragon is knocked back.
-- **Lose:** 0 hearts. The lost screen shows how much of the dragons was cleared, and **Try again** replays the same board.
+- **Lose:** 0 hearts. The lost screen shows how much of the dragons was cleared and how many coins are kept, and **Try again** replays the same board.
+  - **Coins kept:** a lost attempt keeps half the coins it earned (`RULES.lossCoinShare`, decided), added when the player leaves the lost screen (`settleLoss`).
+  - **Continue:** once per attempt, `RULES.continueCost` coins give 1 heart back and push the dragons away (`continueLevel`). The button only shows when it's affordable.
 - **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level**, **Replay** and **Back to map**.
 - **Stars:** one per heart left on a win (3 hearts = 3 stars), from `STARS` in `config.js`.
 - **Boosters:** an owned booster (from the shop, spin or sign-in) is used first, shown as a green ×count badge. Otherwise it is bought with coins (`BOOSTERS` in `config.js`). Either is taken only when it does something. Buttons dim when unaffordable or unavailable.
@@ -149,7 +157,7 @@ tests/              node:test tests for the rules and the offline file list
   - "New!" tips (`src/game/tips.js`): stacks on level 2, diagonals on level 3 and boosters on level 4, one per intro. The first full cannon bar, ice storm or jammed cannon pauses for a short tip. Each tip shows once, and seen tips are saved (`seenTips`). Saves from before tips skip the guided level if past level 1.
   - Colour symbols (on by default, Settings switch): each colour also has a shape, drawn on crates, cannons, dragon segments and the coming-next strip.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
-- **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them, and only a win writes back (`settleWin`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
+- **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them. A win writes back (`settleWin`), and a loss adds only its kept coins (`settleLoss`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
 - **Level map:** every level up to the furthest one can be played or replayed. The next `META.mapPreviewLevels` levels show locked. Each stop shows its best stars.
 - **Daily spin:** one free spin per calendar day for a prize from `META.spinPrizes` (coins or a booster). "Watch an ad" is a stub that only shows a toast.
 - **Sign-in rewards:** claim once a day from `META.signInRewards`. Claiming on the next day moves along the 7 days, and after day 7 it starts again. Missing a day starts again at day 1. On opening the app, the rewards screen comes first if today's reward is unclaimed.
@@ -216,7 +224,7 @@ The plan, in batches. The decisions William made are noted where they apply.
    - Crate layers are raised less, and the top crate of a stack has a white rim, so it's clear what you tap.
    - Clearer coin counter, and a new page tagline.
 2. **Teaching and clarity (done):** guided level 1, "New!" cards for each mechanic, an idle hint, blocker highlight, upcoming-colour preview, waiting-cannon look, danger warnings, bigger hearts, colour-blind symbols (on by default, decided), booster explanations.
-3. **Difficulty and economy:** a capped difficulty curve with breather and boss levels, a playtest bot for levels 1–30, continue for +1 heart, and a lost level keeps half the coins it earned (decided).
+3. **Difficulty and economy (done):** a capped difficulty curve with breather and boss levels, a playtest bot for levels 1–30, continue for +1 heart, and a lost level keeps half the coins it earned (decided).
 4. **Feel and juice:** launch and hit effects, coin fly-ups, combo pitch, win screen count-ups, screen transitions, and an original music loop with its own switch (decided).
 5. **Map and meta:** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery.
 6. **Housekeeping:** How to play and version in Settings, optional mid-level resume.
@@ -229,6 +237,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 - A covered crate can never leave.
 - A full cannon bar always shows "Need more cannon slots".
 - Shots never exceed segments, and progress reaches exactly 100% on a win.
-- Only a win changes saved progress, and stubbed purchases never grant anything.
+- Only a win, or the coins a loss keeps, changes saved progress, and stubbed purchases never grant anything.
+- The playtest bot wins every level from 1 to 30.
 - Progress survives closing the app, and a damaged save still opens the game.
 - Nothing redraws while the game is on the menu or paused.

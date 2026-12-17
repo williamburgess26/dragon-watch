@@ -22,6 +22,7 @@ export const EVENT_SOUNDS = {
   jam: 'jam',
   unjam: 'unjam',
   danger: 'danger',
+  continued: 'booster',
 };
 
 /**

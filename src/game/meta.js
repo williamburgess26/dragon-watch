@@ -3,6 +3,7 @@
 // Levels start from it, and only a win writes back.
 
 import { BOOSTERS, META, RULES } from './config.js';
+import { coinsKeptOnLoss } from './outcome.js';
 import { TUTORIAL_TIP } from './tips.js';
 
 export function emptyBoosterStock() {
@@ -52,6 +53,11 @@ export function mapLevels(meta) {
 export function grantReward(meta, reward) {
   if (reward.coins) meta.coins += reward.coins;
   if (reward.booster) meta.boosterStock[reward.booster] += reward.count;
+}
+
+/** A lost level keeps a share of the coins it earned. Anything it spent comes back. */
+export function settleLoss(meta, game) {
+  meta.coins += coinsKeptOnLoss(game);
 }
 
 /** A won level keeps its coins and boosters, records its stars and opens the next level. */

@@ -1,16 +1,15 @@
 // The dialogs around a level: intro, "New!" tips, pause, level complete and level lost.
 // Each takes the UI, the game (read only) and what each button should do.
 
-import { RULES, STARS } from './game/config.js';
+import { RULES, STARS, levelKind } from './game/config.js';
 import { progress } from './game/game.js';
+import { coinsKeptOnLoss } from './game/outcome.js';
 
 /** tip: an unseen "New!" tip for this level; isTutorial: the guided first level. */
 export function showLevelIntro(ui, game, { tip, isTutorial, onPlay, onMap }) {
   ui.showDialog({
-    title: `Level ${game.level}`,
-    message: isTutorial
-      ? 'Keep the dragons away from her:'
-      : 'Free crates whose colours the dragons are showing. Wrong colours clog your slots.',
+    title: levelKind(game.level) === 'boss' ? `Boss level ${game.level}` : `Level ${game.level}`,
+    message: isTutorial ? 'Keep the dragons away from her:' : LEVEL_KIND_MESSAGES[levelKind(game.level)],
     details: isTutorial ? TUTORIAL_STEPS : [],
     tip,
     buttons: [
@@ -19,6 +18,12 @@ export function showLevelIntro(ui, game, { tip, isTutorial, onPlay, onMap }) {
     ],
   });
 }
+
+const LEVEL_KIND_MESSAGES = {
+  normal: 'Free crates whose colours the dragons are showing. Wrong colours clog your slots.',
+  boss: 'Boss level! Faster dragons and more crates. Boosters can help here.',
+  breather: 'A calmer one: slower dragons and fewer crates.',
+};
 
 const TUTORIAL_STEPS = [
   '1. Tap a crate matching a dragon.',
@@ -67,13 +72,20 @@ export function showLevelComplete(ui, game, { onNext, onReplay, onMap }) {
   });
 }
 
-export function showLevelLost(ui, game, { onRetry, onMap }) {
+/** onContinue is null when the player can't continue (already did, or too few coins). */
+export function showLevelLost(ui, game, { onContinue, onRetry, onMap }) {
   const cleared = Math.floor(progress(game) * 100);
+  const kept = coinsKeptOnLoss(game);
+  const continueButton = { label: `+1 heart for ${RULES.continueCost} coins`, style: 'go', onClick: onContinue };
   ui.showDialog({
     title: 'She needs help',
     message: 'The dragons got through. Free the colours the dragons are showing first.',
-    details: [`You cleared ${cleared}% of the dragons`, 'Same board, so you can plan ahead'],
+    details: [
+      `You cleared ${cleared}% of the dragons`,
+      kept > 0 ? `You keep ${kept} of the ${game.coinsEarned} coins you earned` : 'Same board, so you can plan ahead',
+    ],
     buttons: [
+      ...(onContinue ? [continueButton] : []),
       { label: 'Try again', style: 'retry', onClick: onRetry },
       { label: 'Back to map', onClick: onMap },
     ],

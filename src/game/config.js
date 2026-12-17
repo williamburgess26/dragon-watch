@@ -61,6 +61,9 @@ export const RULES = {
   unlockCost: 100,
   winBonus: 50,
   winDelay: 0.8, // pause after the last hit before the win screen
+  lossCoinShare: 0.5, // share of the coins earned in a lost attempt that the player keeps
+  continueCost: 90, // coins to carry on after losing, with one heart back
+  continuesPerAttempt: 1,
 };
 
 // Boosters, bought with coins during a level. Listed in the order their buttons appear.
@@ -151,12 +154,41 @@ export const DRAGON = {
   startDistances: [0.4, 0.1], // the second dragon starts further back, so it arrives later
 };
 
+// How hard each level is. Speed and crates rise, then level off, so later levels stay
+// fair. Every 10th level is a boss (faster, more crates) and the 5th of each ten a
+// breather (slower, fewer crates).
+export const DIFFICULTY = {
+  startSpeed: 0.0132,
+  speedStep: 0.0006, // added per level
+  maxSpeed: 0.021,
+  startCrates: 33,
+  cratesStep: 3,
+  maxCrates: 54,
+  cycle: 10, // levels per boss
+  breatherAt: 5, // the breather's place in each cycle
+  boss: { speedFactor: 1.08, extraCrates: 6 },
+  breather: { speedFactor: 0.85, extraCrates: -9 },
+};
+
+/** 'boss' | 'breather' | 'normal' */
+export function levelKind(level) {
+  const place = level % DIFFICULTY.cycle;
+  if (place === 0) return 'boss';
+  if (place === DIFFICULTY.breatherAt) return 'breather';
+  return 'normal';
+}
+
 export function levelSettings(level) {
   const levelsDone = level - 1;
+  const kind = levelKind(level);
+  const { speedFactor = 1, extraCrates = 0 } = DIFFICULTY[kind] ?? {};
+  const speed = Math.min(DIFFICULTY.startSpeed + levelsDone * DIFFICULTY.speedStep, DIFFICULTY.maxSpeed);
+  const crates = Math.min(DIFFICULTY.startCrates + levelsDone * DIFFICULTY.cratesStep, DIFFICULTY.maxCrates);
   return {
-    crateCount: Math.min(30 + level * 3, 54),
+    kind,
+    crateCount: crates + extraCrates,
     colorCount: Math.min(3 + Math.ceil(level / 2), COLORS.length),
-    dragonSpeed: 0.0125 + level * 0.0007,
+    dragonSpeed: speed * speedFactor,
     layerCount: Math.min(PILE.startLayers + Math.floor(levelsDone / PILE.levelsPerExtraLayer), GRID.maxLayers),
     stackShare: Math.min(PILE.startStackShare + levelsDone * PILE.stackShareStep, PILE.maxStackShare),
     diagonalShare: Math.min(PILE.startDiagonalShare + levelsDone * PILE.diagonalShareStep, PILE.maxDiagonalShare),

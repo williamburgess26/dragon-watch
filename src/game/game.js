@@ -43,6 +43,7 @@ export function createGame(levelNumber, coins, options = {}) {
     totalSegments: level.crates.length * RULES.shotsPerCannon,
     destroyedSegments: 0,
     winTimer: 0,
+    continuesUsed: 0,
     idleTimer: 0, // seconds since the player's last move
     hintDelay,
     hintCrate: null, // the crate being pointed out, if any
