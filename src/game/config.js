@@ -1,0 +1,70 @@
+// Every tunable gameplay number lives here. Other files import from this one
+// instead of hard-coding values.
+//
+// Game logic uses "world units": the plaza (field) is 1 unit wide. The renderer
+// scales world units to pixels, so logic never deals with screen sizes.
+
+export const GRID = { cols: 7, rows: 9 };
+
+export const COLORS = [
+  { name: 'coral', fill: '#ff6b5b', shade: '#c9443a' },
+  { name: 'teal', fill: '#1fbfae', shade: '#138a7e' },
+  { name: 'sun', fill: '#ffc23d', shade: '#c98a0f' },
+  { name: 'violet', fill: '#8a6bff', shade: '#5a3fd1' },
+  { name: 'leaf', fill: '#62c95a', shade: '#3a933a' },
+  { name: 'sky', fill: '#3ea2ff', shade: '#1f6fc4' },
+];
+
+export const FIELD = { width: 1, height: 0.64 };
+
+export const GIRL = { x: 0.5, y: 0.52 };
+
+// Dragons follow these paths from off-screen to the girl. The right path mirrors the left.
+const LEFT_PATH = [
+  [-0.12, 0.09],
+  [0.26, 0.064],
+  [0.1, 0.23],
+  [0.36, 0.31],
+  [0.43, 0.45],
+];
+export const DRAGON_PATHS = [LEFT_PATH, LEFT_PATH.map(([x, y]) => [FIELD.width - x, y])];
+
+export const SLOTS = {
+  kinds: ['open', 'open', 'open', 'open', 'locked', 'locked', 'vip'],
+  barHeight: 0.16, // height of the cannon bar below the field
+  centerY: FIELD.height + 0.07, // where cannons sit, measured from the top of the field
+};
+
+export const RULES = {
+  shotsPerCannon: 3,
+  fireInterval: 0.26, // seconds between shots from one cannon
+  shotTravelTime: 0.22,
+  crateFlightTime: 0.45, // crate flying from the board to its slot
+  recoilTime: 0.12,
+  emptyCannonDelay: 0.25, // pause before an empty cannon clears its slot
+  startingHearts: 3,
+  startingCoins: 150,
+  coinsPerSegment: 1,
+  unlockCost: 100,
+  winBonus: 50,
+  winDelay: 0.8, // pause after the last hit before the win screen
+};
+
+export const DRAGON = {
+  segmentSpacing: 0.058,
+  segmentRadius: 0.034,
+  reachMargin: 0.03, // how close to the end of its path the head must get to attack
+  knockback: 0.35,
+  fireDuration: 0.9,
+  retreatSpeed: 0.4,
+  fadeSpeed: 1.5,
+  startDistances: [0.4, 0.1], // the second dragon starts further back, so it arrives later
+};
+
+export function levelSettings(level) {
+  return {
+    crateCount: Math.min(30 + level * 3, 54),
+    colorCount: Math.min(3 + Math.ceil(level / 2), COLORS.length),
+    dragonSpeed: 0.0125 + level * 0.0007,
+  };
+}

@@ -1,0 +1,66 @@
+// The cannon bar: sockets, locked and VIP slots, cannons and their shot counts.
+
+import { COLORS, RULES } from '../game/config.js';
+import { slotCenter } from './layout.js';
+import { circle, ellipse, roundRect, text } from './shapes.js';
+
+const PALETTE = {
+  bar: '#3a3f6e',
+  barTop: '#4b5190',
+  barBottom: '#2a2e55',
+  socket: '#2a2e55',
+  socketEdge: '#22254a',
+  unlock: '#4fb84a',
+  unlockEdge: '#2f8a2f',
+  vip: '#ffc23d',
+  label: '#c7c3ea',
+  cannonBase: '#1d2045',
+};
+
+const RECOIL_DISTANCE = 30; // pixels per second of recoil time
+
+export function drawCannonBar(ctx, layout, slots) {
+  const { top, height, radius } = layout.slotBar;
+  ctx.fillStyle = PALETTE.bar;
+  ctx.fillRect(0, top, layout.width, height);
+  ctx.fillStyle = PALETTE.barTop;
+  ctx.fillRect(0, top, layout.width, 4);
+  ctx.fillStyle = PALETTE.barBottom;
+  ctx.fillRect(0, top + height - 4, layout.width, 4);
+
+  slots.forEach((slot, index) => {
+    const { x, y } = slotCenter(layout, index);
+    circle(ctx, x, y, radius, { fill: PALETTE.socket, stroke: PALETTE.socketEdge, lineWidth: 3 });
+
+    if (slot.kind === 'locked') drawLockedSlot(ctx, x, y, radius);
+    if (slot.kind === 'vip') drawVipSlot(ctx, x, y, radius);
+
+    const cannon = slot.cannon;
+    if (cannon && cannon.arrivalTimer <= 0) {
+      drawCannon(ctx, x, y, radius * 0.95, cannon);
+      circle(ctx, x - 12, y + radius + 11, 4, { fill: COLORS[cannon.color].fill });
+      text(ctx, `×${cannon.shotsLeft}`, x + 5, y + radius + 11, { size: 12, color: '#fff' });
+    }
+  });
+}
+
+function drawLockedSlot(ctx, x, y, radius) {
+  circle(ctx, x, y, radius * 0.42, { fill: PALETTE.unlock, stroke: PALETTE.unlockEdge });
+  text(ctx, '+', x, y - 1, { size: radius * 0.6, color: '#fff' });
+  text(ctx, String(RULES.unlockCost), x, y + radius + 11, { size: 11, color: PALETTE.label, weight: 500 });
+}
+
+function drawVipSlot(ctx, x, y, radius) {
+  circle(ctx, x, y, radius * 0.78, { stroke: PALETTE.vip, lineWidth: 3 });
+  text(ctx, 'VIP', x, y, { size: radius * 0.48, color: PALETTE.vip });
+}
+
+function drawCannon(ctx, x, y, size, cannon) {
+  const { fill, shade } = COLORS[cannon.color];
+  const kick = cannon.recoil * RECOIL_DISTANCE;
+  ellipse(ctx, x, y + size * 0.55, size * 0.8, size * 0.32, { fill: PALETTE.cannonBase });
+  roundRect(ctx, x - size * 0.32, y - size * 1.05 + kick, size * 0.64, size * 0.95, size * 0.2, { fill, stroke: shade });
+  roundRect(ctx, x - size * 0.4, y - size * 1.12 + kick, size * 0.8, size * 0.26, size * 0.12, { fill: shade });
+  circle(ctx, x, y + size * 0.05, size * 0.62, { fill, stroke: shade });
+  circle(ctx, x - size * 0.2, y - size * 0.12, size * 0.16, { fill: '#ffffff88' });
+}

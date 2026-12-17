@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { canLeave } from '../src/game/board.js';
+import { DRAGON, RULES } from '../src/game/config.js';
+import { createGame, tapCrate, update } from '../src/game/game.js';
+import { createRandom } from '../src/game/util.js';
+
+const FRAME = 1 / 60;
+
+function newGame(seed = 7) {
+  return createGame(1, RULES.startingCoins, createRandom(seed));
+}
+
+function allCrates(game) {
+  return game.grid.flat().filter(Boolean);
+}
+
+function run(game, seconds) {
+  for (let t = 0; t < seconds; t += FRAME) update(game, FRAME);
+}
+
+test('a blocked crate stays on the board', () => {
+  const game = newGame();
+  const blocked = allCrates(game).find((crate) => !canLeave(game.grid, crate));
+  assert.ok(blocked, 'expected at least one blocked crate');
+  assert.equal(tapCrate(game, blocked.col, blocked.row), 'blocked');
+  assert.equal(game.grid[blocked.row][blocked.col], blocked);
+});
+
+test('a free crate becomes a cannon in the first open slot', () => {
+  const game = newGame();
+  const free = allCrates(game).find((crate) => canLeave(game.grid, crate));
+  assert.equal(tapCrate(game, free.col, free.row), 'launched');
+  assert.equal(game.grid[free.row][free.col], null);
+  assert.equal(game.slots[0].cannon.color, free.color);
+  assert.equal(game.slots[0].cannon.shotsLeft, RULES.shotsPerCannon);
+});
+
+test('with every open slot full, tapping a crate asks for more slots', () => {
+  const game = newGame();
+  const openSlots = game.slots.filter((slot) => slot.kind === 'open').length;
+  for (let i = 0; i < openSlots; i++) {
+    const free = allCrates(game).find((crate) => canLeave(game.grid, crate));
+    assert.equal(tapCrate(game, free.col, free.row), 'launched');
+  }
+  const next = allCrates(game).find((crate) => canLeave(game.grid, crate));
+  assert.equal(tapCrate(game, next.col, next.row), 'no-slot');
+  assert.ok(game.events.some((event) => event.type === 'toast' && event.text === 'Need more cannon slots'));
+});
+
+test('a cannon only destroys segments of its own colour', () => {
+  const game = newGame();
+  const free = allCrates(game).find((crate) => canLeave(game.grid, crate));
+  tapCrate(game, free.col, free.row);
+  run(game, 20);
+  const bursts = game.events.filter((event) => event.type === 'burst');
+  assert.ok(bursts.every((event) => event.color === free.color));
+  assert.ok(game.destroyedSegments <= RULES.shotsPerCannon);
+});
+
+test('a dragon reaching the girl costs a heart and is knocked back', () => {
+  const game = newGame();
+  const dragon = game.dragons[0];
+  dragon.head = dragon.path.total;
+  update(game, FRAME);
+  assert.equal(game.hearts, RULES.startingHearts - 1);
+  assert.ok(dragon.head <= dragon.path.total - DRAGON.knockback + 0.01);
+});
+
+test('losing every heart ends the level', () => {
+  const game = newGame();
+  for (let i = 0; i < RULES.startingHearts; i++) {
+    game.dragons[0].head = game.dragons[0].path.total;
+    update(game, FRAME);
+  }
+  assert.equal(game.status, 'lost');
+});
+
+test('destroying every segment wins and pays the bonus', () => {
+  const game = newGame();
+  for (const dragon of game.dragons) dragon.segments = [];
+  game.destroyedSegments = game.totalSegments;
+  const coins = game.coins;
+  run(game, RULES.winDelay + 0.1);
+  assert.equal(game.status, 'won');
+  assert.equal(game.coins, coins + RULES.winBonus);
+});

@@ -1,0 +1,149 @@
+/* Self-hosted so the game keeps its font offline. Fredoka, SIL Open Font License (fonts/OFL.txt). */
+@font-face {
+  font-family: Fredoka;
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('fonts/fredoka-latin.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light dark;
+  --stage: #2b2f55;
+  --page: light-dark(#ece7f6, #15131f);
+  --ink: light-dark(#241f3a, #ece8f8);
+  --muted: light-dark(#5d5779, #a8a2c4);
+  --card: #fff8ec;
+  --card-ink: #2a2440;
+  --font: Fredoka, system-ui, sans-serif;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+  overflow-x: clip;
+}
+
+header { max-width: 520px; margin: auto; padding: 14px 16px 8px; }
+h1 { margin: 0; font-size: 32px; line-height: 1.05; }
+header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+/* Portrait play area. The canvas fills it; the game lays itself out to whatever size it gets. */
+.game {
+  position: relative;
+  height: clamp(520px, calc(100dvh - 110px), 880px);
+  aspect-ratio: 9 / 16;
+  max-width: calc(100% - 16px);
+  margin: 0 auto 16px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--stage);
+  box-shadow: 0 10px 40px #0003;
+}
+
+/* Installed Home Screen app: no page text, the game fills the screen, and the
+   safe-area insets keep it clear of the status bar and home indicator. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body {
+    display: grid;
+    place-items: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--stage);
+  }
+  header,
+  .how {
+    display: none;
+  }
+  .game {
+    height: auto;
+    width: min(100%, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16));
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  padding: 20px;
+  background: #1a1730b8;
+}
+#overlay.open { display: grid; }
+
+.dialog {
+  width: min(300px, 100%);
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--card-ink);
+  text-align: center;
+  box-shadow: 0 8px 0 #d9c7a6;
+}
+.dialog h2 { margin: 0 0 6px; font-size: 30px; line-height: 1.05; }
+.dialog p { margin: 0 0 14px; color: #6a6185; font-size: 15px; }
+.dialog button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 14px;
+  font: 700 18px var(--font);
+  color: #fff;
+  cursor: pointer;
+  background: #3ea2ff;
+  box-shadow: 0 4px 0 #1f6fc4;
+}
+.dialog button.go { background: #4fb84a; box-shadow: 0 4px 0 #2f8a2f; }
+.dialog button.retry { background: #ff6b5b; box-shadow: 0 4px 0 #c9443a; }
+.dialog button:focus-visible { outline: 3px solid var(--card-ink); outline-offset: 2px; }
+
+#toast {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 18px;
+  border: 3px solid #ffb547;
+  border-radius: 14px;
+  background: var(--card);
+  color: #5a3b22;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+#toast.open { opacity: 1; }
+
+.how { max-width: 520px; margin: 0 auto 32px; padding: 0 16px; color: var(--muted); font-size: 15px; }
+.how b { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

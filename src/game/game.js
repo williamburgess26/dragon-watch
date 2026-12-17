@@ -1,0 +1,128 @@
+// The game's rules: state, player actions and the update loop.
+// Plain data in, plain data out: no DOM, no canvas, no timers.
+// The UI calls the actions and `update`, then reads `game.events` (see events.js).
+
+import { DRAGON, GIRL, RULES, SLOTS } from './config.js';
+import { canLeave } from './board.js';
+import { createCannon, updateCannons, updateShots } from './combat.js';
+import { createDragon, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
+import { emit } from './events.js';
+import { createLevel } from './level.js';
+
+export function createGame(levelNumber, coins, random = Math.random) {
+  const level = createLevel(levelNumber, random);
+  return {
+    level: levelNumber,
+    status: 'playing', // 'playing' | 'won' | 'lost'
+    hearts: RULES.startingHearts,
+    coins,
+    dragonSpeed: level.settings.dragonSpeed,
+    grid: level.grid,
+    dragons: level.dragonColors.map((colors, i) => createDragon(i, colors)),
+    slots: SLOTS.kinds.map((kind) => ({ kind, cannon: null })),
+    flyingCrates: [],
+    shots: [],
+    totalSegments: level.crates.length * RULES.shotsPerCannon,
+    destroyedSegments: 0,
+    winTimer: 0,
+    events: [],
+  };
+}
+
+export function progress(game) {
+  return game.totalSegments ? game.destroyedSegments / game.totalSegments : 0;
+}
+
+/* ---------- player actions ---------- */
+
+/** Returns 'none' | 'blocked' | 'no-slot' | 'launched'. */
+export function tapCrate(game, col, row) {
+  const crate = game.grid[row]?.[col];
+  if (!crate || game.status !== 'playing') return 'none';
+
+  if (!canLeave(game.grid, crate)) {
+    emit(game, 'shake', { crate });
+    return 'blocked';
+  }
+
+  const slotIndex = game.slots.findIndex((slot) => slot.kind === 'open' && !slot.cannon);
+  if (slotIndex < 0) {
+    emit(game, 'shake', { crate });
+    emit(game, 'toast', { text: 'Need more cannon slots' });
+    return 'no-slot';
+  }
+
+  game.grid[row][col] = null;
+  game.slots[slotIndex].cannon = createCannon(crate.color);
+  game.flyingCrates.push({ crate, slotIndex, progress: 0 });
+  return 'launched';
+}
+
+export function tapSlot(game, index) {
+  const slot = game.slots[index];
+  if (!slot) return;
+
+  if (slot.kind === 'locked') {
+    if (game.coins < RULES.unlockCost) {
+      emit(game, 'toast', { text: `Unlock needs ${RULES.unlockCost} coins` });
+      return;
+    }
+    game.coins -= RULES.unlockCost;
+    slot.kind = 'open';
+    emit(game, 'toast', { text: 'Slot unlocked' });
+  } else if (slot.kind === 'vip') {
+    emit(game, 'toast', { text: 'VIP slot (placeholder)' });
+  }
+}
+
+/* ---------- simulation ---------- */
+
+export function update(game, dt) {
+  if (game.status !== 'playing') return;
+  updateDragons(game, dt);
+  if (game.status !== 'playing') return;
+  updateCannons(game, dt);
+  updateShots(game, dt);
+  updateFlyingCrates(game, dt);
+  checkForWin(game, dt);
+}
+
+function updateDragons(game, dt) {
+  for (const dragon of game.dragons) {
+    dragon.fireTimer = Math.max(0, dragon.fireTimer - dt);
+    if (isDefeated(dragon)) {
+      dragon.head -= DRAGON.retreatSpeed * dt;
+      dragon.opacity = Math.max(0, dragon.opacity - DRAGON.fadeSpeed * dt);
+      continue;
+    }
+    dragon.head += game.dragonSpeed * dt;
+    if (hasReachedGirl(dragon)) attackGirl(game, dragon);
+  }
+}
+
+function attackGirl(game, dragon) {
+  dragon.fireFrom = headPosition(dragon);
+  dragon.fireTimer = DRAGON.fireDuration;
+  dragon.head -= DRAGON.knockback;
+  game.hearts -= 1;
+  emit(game, 'girl-hit', { x: GIRL.x, y: GIRL.y });
+  if (game.hearts <= 0) {
+    game.status = 'lost';
+    emit(game, 'lost');
+  }
+}
+
+function updateFlyingCrates(game, dt) {
+  for (const flying of game.flyingCrates) flying.progress += dt / RULES.crateFlightTime;
+  game.flyingCrates = game.flyingCrates.filter((flying) => flying.progress < 1);
+}
+
+function checkForWin(game, dt) {
+  if (game.destroyedSegments < game.totalSegments || game.shots.length > 0) return;
+  game.winTimer += dt;
+  if (game.winTimer >= RULES.winDelay) {
+    game.status = 'won';
+    game.coins += RULES.winBonus;
+    emit(game, 'won');
+  }
+}

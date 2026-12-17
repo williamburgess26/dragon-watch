@@ -1,0 +1,68 @@
+// Draws one frame. Reads game state and effects; never changes them.
+
+import { COLORS, DRAGON } from '../game/config.js';
+import { progress } from '../game/game.js';
+import { drawBoard, drawFlyingCrates } from './board-view.js';
+import { drawHud } from './hud.js';
+import { computeLayout, toScreen } from './layout.js';
+import { drawCannonBar } from './panel.js';
+import { drawDragon, drawField, drawGirl } from './scene.js';
+import { circle } from './shapes.js';
+
+const MAX_PIXEL_RATIO = 2;
+
+export function createRenderer(canvas) {
+  const ctx = canvas.getContext('2d');
+  let layout = null;
+
+  function resize() {
+    const { width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    layout = computeLayout(width, height);
+  }
+
+  function draw(game, { effects, clock, speed }) {
+    if (!layout) return;
+    ctx.clearRect(0, 0, layout.width, layout.height);
+
+    // Keep dragons that are partly off the field from spilling over the cannon bar.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, layout.width, layout.fieldHeight);
+    ctx.clip();
+    drawField(ctx, layout);
+    drawGirl(ctx, layout, { hearts: game.hearts, flash: effects.flash, showHelp: game.status === 'playing' });
+    for (const dragon of game.dragons) drawDragon(ctx, layout, dragon, clock);
+    ctx.restore();
+
+    drawCannonBar(ctx, layout, game.slots);
+    drawBoard(ctx, layout, game.grid, effects.shakes, clock);
+    drawShots(game.shots);
+    drawFlyingCrates(ctx, layout, game.flyingCrates);
+    drawParticles(effects.particles);
+    drawHud(ctx, layout, { level: game.level, progress: progress(game), coins: game.coins, speed });
+  }
+
+  function drawShots(shots) {
+    const radius = DRAGON.segmentRadius * layout.scale * 0.45;
+    for (const shot of shots) {
+      const { x, y } = toScreen(layout, shot);
+      circle(ctx, x, y, radius, { fill: COLORS[shot.color].fill, stroke: '#fff' });
+    }
+  }
+
+  function drawParticles(particles) {
+    for (const particle of particles) {
+      const { x, y } = toScreen(layout, particle);
+      ctx.globalAlpha = Math.min(1, particle.life * 1.6);
+      circle(ctx, x, y, particle.size * layout.scale, { fill: particle.color });
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  return { resize, draw, getLayout: () => layout };
+}

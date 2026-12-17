@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Dragon Watch</title>
+  <meta name="claude:search" content="A playable first-draft mobile puzzle game. Tap arrow crates to slide them off a grid; each freed crate becomes a coloured cannon in a slot bar that fires at matching segments of two serpent dragons heading for a girl in the middle of a plaza. Colour-match, slot-management rescue puzzle, similar in genre to bus-sort and cannon-rescue games.">
+  <meta name="theme-color" content="#2b2f55">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dragon Watch">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Dragon Watch</h1>
+    <p>First playable draft. Original look, same core loop as the reference game.</p>
+  </header>
+
+  <main class="game">
+    <canvas id="game-canvas" aria-label="Game"></canvas>
+    <div id="toast" role="status"></div>
+    <div id="overlay"><div id="dialog" class="dialog" role="dialog" aria-modal="true"></div></div>
+  </main>
+
+  <section class="how">
+    <p><b>How it plays:</b> tap a crate to slide it out the way its arrow points (only if nothing is in the way). It flies up into the first free slot as a cannon with 3 shots, and fires at segments of its colour. Colours the dragons aren't showing just sit in their slots. If a dragon reaches her, she loses a heart and the dragon is knocked back. Lose all 3 and the level is lost. Clear every segment to win. Locked slots cost 100 coins, and you earn 1 coin per segment.</p>
+  </section>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

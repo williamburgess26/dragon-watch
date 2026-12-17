@@ -1,0 +1,107 @@
+// Cannons choosing targets, firing, and shots hitting dragon segments.
+
+import { RULES, SLOTS } from './config.js';
+import { isOnScreen, segmentDistance, segmentPosition } from './dragon.js';
+import { emit } from './events.js';
+import { lerp } from './util.js';
+
+export function slotPosition(index) {
+  return { x: (index + 0.5) / SLOTS.kinds.length, y: SLOTS.centerY };
+}
+
+export function createCannon(color) {
+  return {
+    color,
+    shotsLeft: RULES.shotsPerCannon,
+    arrivalTimer: RULES.crateFlightTime, // not ready until the crate has flown up
+    cooldown: 0,
+    recoil: 0,
+    emptyTimer: 0,
+  };
+}
+
+export function updateCannons(game, dt) {
+  game.slots.forEach((slot, index) => {
+    const cannon = slot.cannon;
+    if (!cannon) return;
+    if (cannon.arrivalTimer > 0) {
+      cannon.arrivalTimer -= dt;
+      return;
+    }
+
+    cannon.cooldown -= dt;
+    cannon.recoil = Math.max(0, cannon.recoil - dt);
+    if (cannon.shotsLeft > 0 && cannon.cooldown <= 0) fire(game, cannon, index);
+
+    const hasShotInFlight = game.shots.some((shot) => shot.cannon === cannon);
+    if (cannon.shotsLeft === 0 && !hasShotInFlight) {
+      cannon.emptyTimer += dt;
+      if (cannon.emptyTimer >= RULES.emptyCannonDelay) {
+        slot.cannon = null;
+        emit(game, 'burst', { ...slotPosition(index), color: cannon.color });
+      }
+    }
+  });
+}
+
+function fire(game, cannon, slotIndex) {
+  const target = findTarget(game, cannon.color);
+  if (!target) return; // colour not on screen: the cannon waits and blocks its slot
+
+  target.segment.targeted = true;
+  cannon.shotsLeft -= 1;
+  cannon.cooldown = RULES.fireInterval;
+  cannon.recoil = RULES.recoilTime;
+
+  const from = slotPosition(slotIndex);
+  game.shots.push({
+    cannon,
+    color: cannon.color,
+    dragon: target.dragon,
+    segment: target.segment,
+    from,
+    x: from.x,
+    y: from.y,
+    progress: 0,
+  });
+}
+
+/** The on-screen, not-yet-targeted segment of this colour that is closest to the girl. */
+function findTarget(game, color) {
+  let best = null;
+  for (const dragon of game.dragons) {
+    // Lower index = further along the path, so the first match is this dragon's best.
+    const index = dragon.segments.findIndex((s) => s.color === color && !s.targeted);
+    if (index < 0 || !isOnScreen(segmentPosition(dragon, index))) continue;
+    const distance = segmentDistance(dragon, index);
+    if (!best || distance > best.distance) best = { dragon, segment: dragon.segments[index], distance };
+  }
+  return best;
+}
+
+export function updateShots(game, dt) {
+  for (const shot of game.shots) {
+    shot.progress += dt / RULES.shotTravelTime;
+    const index = shot.dragon.segments.indexOf(shot.segment);
+    if (index < 0) {
+      shot.done = true;
+      continue;
+    }
+    const target = segmentPosition(shot.dragon, index);
+    const t = Math.min(1, shot.progress);
+    shot.x = lerp(shot.from.x, target.x, t);
+    shot.y = lerp(shot.from.y, target.y, t);
+    if (shot.progress >= 1) {
+      destroySegment(game, shot.dragon, index, target);
+      shot.done = true;
+    }
+  }
+  game.shots = game.shots.filter((shot) => !shot.done);
+}
+
+function destroySegment(game, dragon, index, position) {
+  const [segment] = dragon.segments.splice(index, 1); // the chain closes up behind it
+  game.destroyedSegments += 1;
+  game.coins += RULES.coinsPerSegment;
+  emit(game, 'burst', { x: position.x, y: position.y, color: segment.color });
+}

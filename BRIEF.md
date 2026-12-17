@@ -1,0 +1,148 @@
+# Dragon Watch: brief for Claude Code
+
+Build a mobile-first, portrait puzzle game in the same genre as "Girl Rescue: Dragon Out!" (colour-match cannons + arrow-crate "bus sort" board). Match the **mechanics**. Do **not** copy its art, colours, characters, UI layout details, names or sounds. Everything visual stays original.
+
+This folder is the starting point. The first draft is already rebuilt as a clean, tested project. **Read the code standards below before changing anything, and follow them on every change.**
+
+## Code standards (non-negotiable)
+
+1. **Rules and drawing stay separate.**
+   - `src/game/` holds the rules only. It never touches the DOM, canvas, `window` or timers. It must run in Node so it can be tested.
+   - `src/render/` only draws. It reads game state and never changes it.
+   - `src/ui.js` handles the HTML dialogs and toasts. `src/main.js` wires everything together.
+2. **The game talks to the UI through events.** Game functions push `{ type, ... }` objects onto `game.events`, for example `burst`, `shake`, `toast`, `girl-hit`, `won` and `lost`. `main.js` handles them and clears the list. No callbacks from game code into the UI.
+3. **Every gameplay number lives in `src/game/config.js`.** Speeds, counts, costs and timings all go there. Visual-only sizes and colours go in a named constant at the top of the render file that uses them. No unexplained numbers in code.
+4. **Small, single-purpose pieces.**
+   - Files stay under about 200 lines and functions under about 40.
+   - If a file grows past that, split it by responsibility.
+5. **Readable names.**
+   - Use full words (`segmentPosition`, not `sp`). Single letters are allowed only for `x`, `y`, `i` and `t`.
+   - Functions are named for what they do (`tapCrate`, `findTarget`), and booleans read as questions (`isOnScreen`, `canLeave`).
+6. **Plain data for state.**
+   - Game state is plain objects and arrays, with no classes or inheritance.
+   - State only changes inside `src/game/` functions.
+7. **Tests come with every rule.**
+   - Each new rule or bug fix gets a test in `tests/`.
+   - Run `npm test` (Node 20+, no install needed) before and after every change. All tests must pass.
+   - Use `createRandom(seed)` for repeatable levels.
+8. **No dependencies and no build step.**
+   - Use plain ES modules that browsers load directly.
+   - Ask before adding any library.
+9. **Comments explain why, not what.** Each file opens with one or two lines saying what it's responsible for.
+10. **Keep it tidy.**
+    - Leave no dead code, commented-out experiments or `console.log`.
+    - Code is formatted consistently, Prettier style: 2-space indent, single quotes, semicolons.
+11. **Keep docs in step.** When a rule or the structure changes, update this brief and `README.md` in the same change.
+    - Every file the game loads must be listed in `APP_FILES` in `service-worker.js` (`npm test` checks this).
+    - Every release that players should get bumps `CACHE_VERSION` in `service-worker.js`.
+12. **Work in small steps.** Make one feature at a time, keep the game playable after each step, and say what changed.
+
+## Project structure
+
+```
+index.html          page shell: canvas, dialog, toast, Home Screen tags
+style.css           page and dialog styles, full-screen Home Screen layout
+manifest.webmanifest  Home Screen app name, colours and icons
+service-worker.js   offline cache (APP_FILES, CACHE_VERSION)
+icons/              Home Screen icons (generated, don't edit by hand)
+fonts/              self-hosted Fredoka woff2 and its licence
+tools/make-icons.js draws the icon and writes icons/*.png (pure Node)
+src/main.js         wiring: session, input, frame loop, event handling
+src/ui.js           dialogs and toasts (HTML)
+src/game/           rules, no DOM
+  config.js         all gameplay numbers, colours, paths, level settings
+  util.js           seeded random, shuffle, lerp, easing
+  board.js          grid helpers, arrow directions, "can this crate leave?"
+  level.js          level generation (always solvable)
+  path.js           distance-along-a-path maths
+  dragon.js         dragon and segment positions
+  combat.js         cannons, targeting, shots, hits
+  events.js         emit(): how game code reports what happened
+  game.js           game state, player actions, update loop
+src/render/         drawing only
+  layout.js         screen layout and tap hit-testing
+  shapes.js         canvas primitives
+  scene.js          plaza, girl, dragons, fire
+  panel.js          cannon bar and cannons
+  board-view.js     crate board and flying crates
+  hud.js            pause, speed, coins, level, progress
+  effects.js        particles, shakes, hit flash (visual only)
+  renderer.js       draws a full frame
+tests/              node:test tests for the rules and the offline file list
+```
+
+**Running it:**
+- Run `npm start` (or any static server) and open the page. ES modules don't load from `file://`.
+- Run the tests with `npm test`.
+
+## Screen layout (portrait, top to bottom)
+
+1. **Plaza:** the girl stands near the bottom centre, with 3 hearts above her. Two serpent dragons enter from the top corners along curved paths. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
+2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (unlock with coins) and 7 is VIP (placeholder).
+3. **Crate board:** a 7 × 9 grid of coloured crates, each with one arrow.
+
+## Core rules (already built)
+
+- **Tap a crate:** it leaves only if its arrow line to the board edge is clear. Otherwise it shakes.
+- **When a crate leaves:** it flies to the first free open socket and becomes a cannon with 3 shots.
+- **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
+- **Dragons:** each dragon is a head plus a chain of coloured segments. Only segments that are on screen can be targeted.
+- **Firing:** cannons fire automatically at the on-screen segment of their colour that is closest to the girl. The target is reserved when fired at.
+- **Hits:** a hit removes the segment and the chain closes up. The player gets +1 coin.
+- **Empty cannons:** a cannon with 0 shots leaves its socket.
+- **Clogging:** a cannon whose colour isn't on screen waits and blocks its socket. This is the core tension.
+- **Dragon reaches the girl:** she loses 1 heart and that dragon is knocked back.
+- **Lose:** 0 hearts.
+- **Win:** every segment is destroyed. The player gets +50 coins and moves to the next level.
+- **Every level can be cleared:** crates are placed only where their path is clear of earlier crates. Each crate adds 3 segments of its colour, so shots always equal segments.
+
+## Look (original)
+
+- Rounded cartoon shapes drawn in code, with no image assets and the Fredoka font.
+- Colours:
+  - sky-to-sand plaza
+  - indigo dragons with orange horns
+  - girl in a teal dress
+  - slate cannon bar and lilac board
+  - crates in coral, teal, sun yellow, violet, leaf green and sky blue
+
+## Next steps (in order, one at a time)
+
+0. **iPad Home Screen app (built; hosting pending).** Install steps are in `README.md`. William wants to install the game on his iPad from Safari ("Share > Add to Home Screen") so it opens full-screen like an app and works offline.
+   - **Hosting:** host the project on a free static host (GitHub Pages is the default choice) and give William the public URL. Walk him through each step, since he doesn't code. Tests and docs may be served too; they're harmless.
+   - **Manifest:** add `manifest.webmanifest` with:
+     - name "Dragon Watch" and short_name "Dragon Watch"
+     - `display: "standalone"` and `orientation: "portrait"`
+     - theme and background colour `#2b2f55`
+     - start_url `./`
+   - **Icons:** add `icons/icon-180.png` (apple-touch-icon), `icon-192.png` and `icon-512.png`. Draw an original icon in the game's style, for example a dragon head on the indigo background. Generate the PNGs with a small script kept in `tools/`.
+   - **Tags in `index.html`:**
+     - `<link rel="manifest">` and `<link rel="apple-touch-icon">`
+     - `apple-mobile-web-app-capable` and `apple-mobile-web-app-title`
+     - `theme-color`
+     - add `viewport-fit=cover` to the viewport, with `env(safe-area-inset-*)` padding so nothing sits under the iPad's status bar or home indicator
+   - **Offline:** add `service-worker.js` that caches every file the game needs (page, CSS, all `src/` modules, icons) on install and serves them cache-first. Version the cache name, for example `dragon-watch-v1`, and delete old caches on activate, so a new release replaces the old one. Register it from `src/main.js` only when `'serviceWorker' in navigator`.
+   - **Font offline:** the Google Font won't be available offline. Either self-host Fredoka (woff2 in `fonts/`, licensed under the SIL Open Font License) or accept the system-font fallback. Self-hosting is preferred.
+   - **Full-screen layout:** when running as a Home Screen app (`display-mode: standalone`), hide the page header and "How it plays" text and let the game fill the screen.
+   - **Docs:** add the install steps to `README.md`, covering how to publish an update and the cache-version bump.
+   - **Done when:**
+     - William can add it to his iPad Home Screen.
+     - It opens full-screen with the icon.
+     - It plays with Wi-Fi off.
+     - `npm test` still passes.
+
+1. **Stacked 3D pile:** layered crates, where lower layers are tappable only once uncovered, plus diagonal arrows. Keep the solvability guarantee and test it.
+2. **Win/lose polish:** star rating, level-complete screen and retry flow.
+3. **Boosters:** +1 temporary slot, shuffle board, freeze dragons and remove one colour.
+4. **Random events:** frozen dragon, jammed cannon.
+5. **Meta layer:** level map, daily spin, sign-in rewards and a shop. Stub any ads and purchases.
+6. **Sound effects and haptics:** add on/off toggles in settings.
+7. **Save progress:** store it locally.
+
+## Acceptance checks
+
+- `npm test` passes.
+- Every generated level can be cleared.
+- Tapping a blocked crate never removes it.
+- A full cannon bar always shows "Need more cannon slots".
+- Shots never exceed segments, and progress reaches exactly 100% on a win.

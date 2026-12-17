@@ -1,0 +1,64 @@
+// Offline support: caches every file the game needs on install and serves them cache-first.
+// To release an update, bump CACHE_VERSION so phones and tablets fetch the new files.
+
+const CACHE_VERSION = 'dragon-watch-v1';
+
+// Keep in step with the project files: tests/offline.test.js fails if one is missing.
+const APP_FILES = [
+  './',
+  './index.html',
+  './style.css',
+  './manifest.webmanifest',
+  './fonts/fredoka-latin.woff2',
+  './icons/icon-180.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './src/main.js',
+  './src/ui.js',
+  './src/game/board.js',
+  './src/game/combat.js',
+  './src/game/config.js',
+  './src/game/dragon.js',
+  './src/game/events.js',
+  './src/game/game.js',
+  './src/game/level.js',
+  './src/game/path.js',
+  './src/game/util.js',
+  './src/render/board-view.js',
+  './src/render/effects.js',
+  './src/render/hud.js',
+  './src/render/layout.js',
+  './src/render/panel.js',
+  './src/render/renderer.js',
+  './src/render/scene.js',
+  './src/render/shapes.js',
+];
+
+self.addEventListener('install', (event) => {
+  // 'reload' skips the browser's HTTP cache, so a new version never stores stale files.
+  const requests = APP_FILES.map((file) => new Request(file, { cache: 'reload' }));
+  event.waitUntil(
+    caches
+      .open(CACHE_VERSION)
+      .then((cache) => cache.addAll(requests))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((name) => name !== CACHE_VERSION).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches
+      .match(event.request, { ignoreSearch: true })
+      .then((cached) => cached ?? fetch(event.request)),
+  );
+});

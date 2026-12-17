@@ -1,0 +1,38 @@
+# Dragon Watch
+
+A portrait colour-match puzzle game: tap arrow crates to free them, and they become cannons that shoot matching segments of two dragons heading for the girl.
+
+- **Play:** `npm start`, then open the address it prints. Any static server works; opening the file directly doesn't, because the game uses ES modules.
+- **Test:** `npm test` (Node 20+, nothing to install).
+- **Rules, structure and code standards:** see `BRIEF.md`.
+
+## Put it on an iPad Home Screen
+
+The game is a small website. Once it's online, Safari can add it to the Home Screen. It then opens full-screen with its own icon and plays without Wi-Fi.
+
+### 1. Put it online with GitHub Pages (free, one time)
+
+1. Sign up at [github.com](https://github.com), or sign in if you already have an account.
+2. Click **+** (top right) > **New repository**. Name it `dragon-watch`, choose **Public**, and click **Create repository**.
+3. On the new page, click **uploading an existing file**. Drag in **everything inside** the `dragon-watch` project folder: the files and the `src`, `icons`, `fonts`, `tests` and `tools` folders. Don't drag the folder itself. Click **Commit changes**.
+4. Open **Settings** > **Pages**. Under **Branch**, pick `main` and `/ (root)`, then click **Save**.
+5. Wait a minute or two and refresh. The page shows the address, for example `https://your-name.github.io/dragon-watch/`.
+
+### 2. Add it to the iPad
+
+1. Open that address in **Safari** on the iPad. Other browsers can't add apps to the Home Screen on iPadOS.
+2. Let the page load fully once while online. This is when it saves itself for offline play.
+3. Tap **Share** (the square with an arrow) > **Add to Home Screen** > **Add**.
+4. Open **Dragon Watch** from the Home Screen. It runs full-screen, and works with Wi-Fi off.
+
+### Publishing an update
+
+1. Open `service-worker.js` and raise the number in `CACHE_VERSION`, for example `dragon-watch-v1` to `dragon-watch-v2`. Without this, installed copies keep the old version.
+2. Run `npm test`. It fails if a game file is missing from the offline list (`APP_FILES` in `service-worker.js`), so add any new file there.
+3. Upload the changed files to the GitHub repository (**Add file** > **Upload files**, then **Commit changes**). Pages republishes within a few minutes.
+4. On the iPad, open the app while online, then close it and open it again. The first launch downloads the new version, and the second one runs it.
+
+### Icons and font
+
+- The icons in `icons/` are drawn in code. After changing the drawing, regenerate them with `node tools/make-icons.js`.
+- Fredoka is self-hosted in `fonts/` under the SIL Open Font License (`fonts/OFL.txt`), so it works offline.
