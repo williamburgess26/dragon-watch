@@ -14,6 +14,7 @@ const PALETTE = {
   ice: '#4aa8e0',
   crate: '#ff6b5b',
   crateShade: '#c9443a',
+  owned: '#4fb84a',
 };
 
 const UNAVAILABLE_ALPHA = 0.45;
@@ -24,14 +25,29 @@ const ICONS = { extraSlot: drawPlusOneIcon, shuffle: drawShuffleIcon, freeze: dr
 export function drawBoosters(ctx, layout, game) {
   for (const button of layout.boosters) {
     const { kind, x, y, radius } = button;
-    const isUsable = game.coins >= BOOSTERS[kind].cost && isBoosterAvailable(game, kind);
+    const owned = game.boosterStock[kind];
+    const isUsable = (owned > 0 || game.coins >= BOOSTERS[kind].cost) && isBoosterAvailable(game, kind);
     ctx.globalAlpha = isUsable ? 1 : UNAVAILABLE_ALPHA;
-    circle(ctx, x, y, radius, { fill: PALETTE.button, stroke: PALETTE.edge, lineWidth: 3 });
-    ICONS[kind](ctx, x, y, radius);
-    drawPrice(ctx, x, y + radius * 0.85, radius, BOOSTERS[kind].cost);
+    drawBoosterIcon(ctx, kind, x, y, radius);
+    if (owned > 0) drawOwnedCount(ctx, x, y + radius * 0.85, radius, owned);
+    else drawPrice(ctx, x, y + radius * 0.85, radius, BOOSTERS[kind].cost);
     ctx.globalAlpha = 1;
     if (kind === 'freeze' && game.freezeTimer > 0) drawTimerRing(ctx, button, game.freezeTimer / BOOSTERS.freeze.duration);
   }
+}
+
+/** The round button face with its icon. Also used for booster pictures in the menu screens. */
+export function drawBoosterIcon(ctx, kind, x, y, radius) {
+  circle(ctx, x, y, radius, { fill: PALETTE.button, stroke: PALETTE.edge, lineWidth: Math.max(2, radius * 0.1) });
+  ICONS[kind](ctx, x, y, radius);
+}
+
+/** Owned boosters show how many are left instead of a price: using one costs no coins. */
+function drawOwnedCount(ctx, x, y, radius, count) {
+  const width = radius * 1.1;
+  const height = radius * 0.55;
+  roundRect(ctx, x - width / 2, y - height / 2, width, height, height / 2, { fill: PALETTE.owned });
+  text(ctx, `×${count}`, x, y + 1, { size: height * 0.62, color: '#fff' });
 }
 
 function drawPrice(ctx, x, y, radius, cost) {

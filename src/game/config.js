@@ -83,6 +83,40 @@ export const RANDOM_EVENTS = {
   jamDuration: 6,
 };
 
+// The layer around levels: map, daily spin, sign-in rewards and shop.
+// A reward is { coins } or { booster, count }.
+export const META = {
+  mapPreviewLevels: 4, // locked levels shown on the map past the furthest one reached
+  spinPrizes: [
+    { coins: 20 },
+    { booster: 'shuffle', count: 1 },
+    { coins: 50 },
+    { booster: 'freeze', count: 1 },
+    { coins: 30 },
+    { booster: 'extraSlot', count: 1 },
+    { coins: 100 },
+    { booster: 'clearColor', count: 1 },
+  ],
+  signInRewards: [
+    { coins: 25 },
+    { booster: 'shuffle', count: 1 },
+    { coins: 50 },
+    { booster: 'freeze', count: 1 },
+    { coins: 75 },
+    { booster: 'extraSlot', count: 1 },
+    { coins: 150 },
+  ],
+  // Bundles cost less per booster than paying at the button. Real-money items are stubs.
+  shop: [
+    { id: 'shuffle-3', booster: 'shuffle', count: 3, coins: 100 },
+    { id: 'freeze-3', booster: 'freeze', count: 3, coins: 150 },
+    { id: 'slot-2', booster: 'extraSlot', count: 2, coins: 140 },
+    { id: 'clear-2', booster: 'clearColor', count: 2, coins: 200 },
+    { id: 'coin-chest', isPurchase: true, price: '$0.99', reward: { coins: 500 } },
+    { id: 'no-ads', isPurchase: true, price: '$2.99' },
+  ],
+};
+
 // Stars for a win, by hearts left: a win with no hearts lost earns all three.
 export const STARS = { max: 3, byHeartsLeft: { 3: 3, 2: 2, 1: 1 } };
 

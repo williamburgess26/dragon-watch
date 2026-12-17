@@ -15,6 +15,8 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="menu.css">
+  <link rel="stylesheet" href="menu-panels.css">
 </head>
 <body>
   <header>
@@ -24,6 +26,7 @@
 
   <main class="game">
     <canvas id="game-canvas" aria-label="Game"></canvas>
+    <div id="menu" class="menu" hidden></div>
     <div id="toast" role="status"></div>
     <div id="overlay"><div id="dialog" class="dialog" role="dialog" aria-modal="true"></div></div>
   </main>

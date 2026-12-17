@@ -1,8 +1,10 @@
 // Wires the game, renderer and UI together and runs the frame loop.
 
-import { RULES, STARS } from './game/config.js';
 import { useBooster } from './game/boosters.js';
-import { createGame, progress, retryCoins, tapCrate, tapSlot, update } from './game/game.js';
+import { createGame, tapCrate, tapSlot, update } from './game/game.js';
+import { createMeta, settleWin } from './game/meta.js';
+import { showLevelComplete, showLevelIntro, showLevelLost, showPause } from './level-dialogs.js';
+import { createMenu } from './menu/menu.js';
 import { applyEvent, createEffects, updateEffects } from './render/effects.js';
 import { hitTest } from './render/layout.js';
 import { createRenderer } from './render/renderer.js';
@@ -17,8 +19,16 @@ const ui = createUi({
   card: document.getElementById('dialog'),
   toast: document.getElementById('toast'),
 });
+const menu = createMenu({
+  root: document.getElementById('menu'),
+  ui,
+  getMeta: () => session.meta,
+  getToday: today,
+  onPlay: (level) => startLevel(level),
+});
 
 const session = {
+  meta: createMeta(), // progress between levels; replaced by saved progress at boot
   game: null,
   effects: createEffects(),
   paused: true,
@@ -29,73 +39,50 @@ const session = {
 
 /* ---------- level flow ---------- */
 
-function startLevel(level, coins, { showIntro = true } = {}) {
-  session.game = createGame(level, coins);
+// A level starts from the saved coins and boosters, and only a win writes back (settleWin),
+// so a loss, a restart or leaving for the map costs nothing.
+function startLevel(level, { showIntro = true } = {}) {
+  const { meta } = session;
+  session.game = createGame(level, meta.coins, { boosterStock: meta.boosterStock });
   session.effects = createEffects();
-  if (showIntro) showLevelIntro();
-  else session.paused = false;
-}
-
-function showLevelIntro() {
   session.paused = true;
-  ui.showDialog({
-    title: `Level ${session.game.level}`,
-    message: 'Free crates whose colours the dragons are showing. Wrong colours clog your slots.',
-    buttons: [{ label: 'Play', style: 'go', onClick: resume }],
-  });
-}
-
-function pause() {
-  session.paused = true;
-  ui.showDialog({
-    title: 'Paused',
-    message: `Level ${session.game.level}`,
-    buttons: [
-      { label: 'Continue', style: 'go', onClick: resume },
-      { label: 'Restart', onClick: restart },
-    ],
-  });
+  if (showIntro) showLevelIntro(ui, session.game, { onPlay: resume, onMap: showMap });
+  else resume();
 }
 
 function resume() {
   session.paused = false;
 }
 
-/** Replays the same board. Coins from a lost or abandoned attempt aren't kept. */
 function restart() {
-  startLevel(session.game.level, retryCoins(session.game), { showIntro: false });
+  startLevel(session.game.level, { showIntro: false });
 }
 
-function showLevelComplete() {
-  const { level, coins, stars, hearts, coinsEarned } = session.game;
-  const isPerfect = stars === STARS.max;
-  ui.showDialog({
-    title: `Level ${level} complete!`,
-    stars: { earned: stars, max: STARS.max },
-    message: isPerfect
-      ? 'Perfect rescue: not a scratch on her.'
-      : 'She is safe. Replay without losing a heart for all three stars.',
-    details: [`+${coinsEarned} coins`, describeHeartsLost(RULES.startingHearts - hearts)],
-    buttons: [
-      { label: 'Next level', style: 'go', onClick: () => startLevel(level + 1, coins) },
-      { label: 'Replay', onClick: restart },
-    ],
+function pause() {
+  session.paused = true;
+  showPause(ui, session.game, { onContinue: resume, onRestart: restart, onMap: showMap });
+}
+
+function showMap() {
+  session.paused = true;
+  menu.show();
+}
+
+function handleWin() {
+  settleWin(session.meta, session.game);
+  const { level } = session.game;
+  showLevelComplete(ui, session.game, {
+    onNext: () => startLevel(level + 1),
+    onReplay: restart,
+    onMap: showMap,
   });
 }
 
-function describeHeartsLost(count) {
-  if (count === 0) return 'No hearts lost';
-  return `${count} ${count === 1 ? 'heart' : 'hearts'} lost`;
-}
-
-function showLevelLost() {
-  const cleared = Math.floor(progress(session.game) * 100);
-  ui.showDialog({
-    title: 'She needs help',
-    message: 'The dragons got through. Free the colours the dragons are showing first.',
-    details: [`You cleared ${cleared}% of the dragons`, 'Same board, so you can plan ahead'],
-    buttons: [{ label: 'Try again', style: 'retry', onClick: restart }],
-  });
+/** Today's local date as 'YYYY-MM-DD', for the daily spin and sign-in rewards. */
+function today() {
+  const now = new Date();
+  const twoDigits = (value) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;
 }
 
 /* ---------- input ---------- */
@@ -103,7 +90,7 @@ function showLevelLost() {
 function handleTap(event) {
   const layout = renderer.getLayout();
   const game = session.game;
-  if (!layout || !game || ui.isDialogOpen() || game.status !== 'playing') return;
+  if (!layout || !game || menu.isOpen() || ui.isDialogOpen() || game.status !== 'playing') return;
 
   const bounds = canvas.getBoundingClientRect();
   const hit = hitTest(layout, event.clientX - bounds.left, event.clientY - bounds.top, game.grid);
@@ -117,7 +104,8 @@ function handleTap(event) {
 }
 
 function handleKey(event) {
-  if (event.key === 'Escape' && !ui.isDialogOpen() && session.game?.status === 'playing') pause();
+  const isPlaying = !menu.isOpen() && !ui.isDialogOpen() && session.game?.status === 'playing';
+  if (event.key === 'Escape' && isPlaying) pause();
 }
 
 /* ---------- frame loop ---------- */
@@ -127,8 +115,8 @@ function handleGameEvents() {
   for (const event of game.events) {
     applyEvent(session.effects, event);
     if (event.type === 'toast') ui.showToast(event.text);
-    if (event.type === 'won') showLevelComplete();
-    if (event.type === 'lost') showLevelLost();
+    if (event.type === 'won') handleWin();
+    if (event.type === 'lost') showLevelLost(ui, game, { onRetry: restart, onMap: showMap });
   }
   game.events.length = 0;
 }
@@ -138,10 +126,12 @@ function frame(time) {
   session.lastTime = time;
   session.clock += dt;
 
-  if (!session.paused) update(session.game, dt * session.speed);
-  updateEffects(session.effects, dt);
-  handleGameEvents();
-  renderer.draw(session.game, { effects: session.effects, clock: session.clock, speed: session.speed });
+  if (session.game) {
+    if (!session.paused) update(session.game, dt * session.speed);
+    updateEffects(session.effects, dt);
+    handleGameEvents();
+    renderer.draw(session.game, { effects: session.effects, clock: session.clock, speed: session.speed });
+  }
 
   requestAnimationFrame(frame);
 }
@@ -149,8 +139,9 @@ function frame(time) {
 /* ---------- start ---------- */
 
 function boot(saved) {
+  if (saved.meta) session.meta = saved.meta;
   renderer.resize();
-  startLevel(saved.level || 1, saved.coins ?? RULES.startingCoins);
+  menu.show({ offerSignIn: true });
   requestAnimationFrame(frame);
 }
 
@@ -164,8 +155,8 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./service-worker.js').catch(() => {});
 }
 
-// Keeps level and coins when the page reloads after an update (claude.ai artifact hosting).
+// Keeps progress when the page reloads after an update (claude.ai artifact hosting).
 const hot = window.claude?.hot;
-hot?.snapshot(() => ({ level: session.game?.level ?? 1, coins: session.game?.coins ?? RULES.startingCoins }));
+hot?.snapshot(() => ({ meta: session.meta }));
 if (hot?.ready) hot.ready(boot);
 else boot(hot?.data ?? {});

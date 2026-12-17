@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allCrates, canLeave, isUncovered } from '../src/game/board.js';
 import { DRAGON, RULES, STARS } from '../src/game/config.js';
-import { createGame, retryCoins, tapCrate, update } from '../src/game/game.js';
+import { createGame, tapCrate, update } from '../src/game/game.js';
 import { createRandom } from '../src/game/util.js';
 
 const FRAME = 1 / 60;
 
 function newGame(seed = 7) {
-  return createGame(1, RULES.startingCoins, createRandom(seed));
+  return createGame(1, RULES.startingCoins, { random: createRandom(seed) });
 }
 
 function crates(game) {
@@ -116,23 +116,6 @@ test('coins earned counts every hit plus the win bonus', () => {
   winWithHeartsLeft(game, RULES.startingHearts);
   assert.equal(game.coinsEarned, before + RULES.winBonus);
   assert.equal(game.coins, RULES.startingCoins + game.coinsEarned);
-});
-
-test('a retry after a loss starts with the coins the level began with', () => {
-  const game = newGame();
-  game.coins += 40;
-  for (let i = 0; i < RULES.startingHearts; i++) {
-    game.dragons[0].head = game.dragons[0].path.total;
-    update(game, FRAME);
-  }
-  assert.equal(game.status, 'lost');
-  assert.equal(retryCoins(game), RULES.startingCoins);
-});
-
-test('a replay after a win keeps the coins won', () => {
-  const game = newGame();
-  winWithHeartsLeft(game, RULES.startingHearts);
-  assert.equal(retryCoins(game), game.coins);
 });
 
 test('a level number always builds the same board', () => {

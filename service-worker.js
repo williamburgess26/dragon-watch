@@ -1,13 +1,15 @@
 // Offline support: caches every file the game needs on install and serves them cache-first.
 // To release an update, bump CACHE_VERSION so phones and tablets fetch the new files.
 
-const CACHE_VERSION = 'dragon-watch-v5';
+const CACHE_VERSION = 'dragon-watch-v6';
 
 // Keep in step with the project files: tests/offline.test.js fails if one is missing.
 const APP_FILES = [
   './',
   './index.html',
   './style.css',
+  './menu.css',
+  './menu-panels.css',
   './manifest.webmanifest',
   './fonts/fredoka-latin.woff2',
   './icons/icon-180.png',
@@ -15,6 +17,13 @@ const APP_FILES = [
   './icons/icon-512.png',
   './src/main.js',
   './src/ui.js',
+  './src/level-dialogs.js',
+  './src/menu/dom.js',
+  './src/menu/map-view.js',
+  './src/menu/menu.js',
+  './src/menu/rewards-view.js',
+  './src/menu/shop-view.js',
+  './src/menu/spin-view.js',
   './src/game/board.js',
   './src/game/boosters.js',
   './src/game/combat.js',
@@ -23,8 +32,10 @@ const APP_FILES = [
   './src/game/events.js',
   './src/game/game.js',
   './src/game/level.js',
+  './src/game/meta.js',
   './src/game/path.js',
   './src/game/random-events.js',
+  './src/game/rewards.js',
   './src/game/util.js',
   './src/render/board-view.js',
   './src/render/boosters-view.js',

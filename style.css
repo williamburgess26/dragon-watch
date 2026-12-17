@@ -150,7 +150,9 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   background: var(--card);
   color: #5a3b22;
   font-weight: 700;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 32px); /* long messages wrap instead of running off a phone screen */
+  text-align: center;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;

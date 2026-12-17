@@ -13,7 +13,7 @@ function stackCrate(grid, col, row, direction, color = 0) {
 }
 
 function gameWithGrid(grid) {
-  const game = createGame(1, RULES.startingCoins, createRandom(1));
+  const game = createGame(1, RULES.startingCoins, { random: createRandom(1) });
   game.grid = grid;
   return game;
 }

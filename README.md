@@ -5,6 +5,7 @@ A portrait colour-match puzzle game: tap arrow crates to free them, and they bec
 - **Play:** `npm start`, then open the address it prints. Any static server works; opening the file directly doesn't, because the game uses ES modules.
 - **Test:** `npm test` (Node 20+, nothing to install).
 - **Rules, structure and code standards:** see `BRIEF.md`.
+- **Not yet:** progress (coins, stars, boosters, streaks) is kept only while the app is open. Ads and real-money purchases are placeholders that never charge.
 
 ## Put it on an iPad Home Screen
 
@@ -28,7 +29,7 @@ The game is a small website. Once it's online, Safari can add it to the Home Scr
 ### Publishing an update
 
 1. Open `service-worker.js` and raise the number in `CACHE_VERSION`, for example `dragon-watch-v1` to `dragon-watch-v2`. Without this, installed copies keep the old version.
-2. Run `npm test`. It fails if a game file is missing from the offline list (`APP_FILES` in `service-worker.js`), so add any new file there.
+2. Run `npm test`. It fails if a game file or stylesheet is missing from the offline list (`APP_FILES` in `service-worker.js`), so add any new file there.
 3. Upload the changed files to the GitHub repository (**Add file** > **Upload files**, then **Commit changes**). Pages republishes within a few minutes.
 4. On the iPad, open the app while online, then close it and open it again. The first launch downloads the new version, and the second one runs it.
 

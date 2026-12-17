@@ -1,0 +1,133 @@
+/* Home screen: top bar and level map. Panel screens are in menu-panels.css. */
+
+.menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(#a6dcea, #f4dca6 45%, #eec27e);
+  color: var(--card-ink);
+}
+.menu[hidden] { display: none; }
+
+.menu button { font: 700 16px var(--font); cursor: pointer; }
+.menu button:focus-visible { outline: 3px solid var(--card-ink); outline-offset: 2px; }
+
+/* ---------- top bar ---------- */
+
+.menu-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #3a3f6e; /* the cannon bar colour, a step lighter than the page edges */
+}
+.coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  background: #00000040;
+  color: #fff;
+  font-weight: 700;
+}
+.tabs { display: flex; gap: 6px; margin-left: auto; }
+.tab {
+  position: relative;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #4b5190;
+  color: #fff;
+}
+.tab.active { background: #fff8ec; color: var(--stage); }
+.news-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #3a3f6e;
+  border-radius: 50%;
+  background: #ff4d6d;
+}
+
+.menu-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 12px 28px; }
+
+.picture { display: inline-block; flex: none; }
+.coin { border: 2px solid #c98a0f; border-radius: 50%; background: #ffc23d; }
+
+/* ---------- level map: stepping stones that sway left and right ---------- */
+
+.map { display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0; list-style: none; }
+.map-stop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 34px; position: relative; }
+.map-stop:nth-child(4n + 2) { translate: 70px 0; }
+.map-stop:nth-child(4n) { translate: -70px 0; }
+/* A short dotted trail down to the next stop. */
+.map-stop:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 6px;
+  height: 24px;
+  background: radial-gradient(circle, #ffffffcc 2.5px, transparent 3px) 0 0 / 6px 8px;
+}
+.map-button {
+  width: 68px;
+  height: 68px;
+  border: 0;
+  border-radius: 50%;
+  background: #ebe5f6;
+  color: var(--stage);
+  font-size: 26px !important;
+  box-shadow: 0 5px 0 #b9aed6;
+}
+.map-stop.current .map-button {
+  background: #ffc23d;
+  box-shadow: 0 5px 0 #c98a0f, 0 0 0 6px #ffffffaa;
+  animation: map-pulse 1.4s ease-in-out infinite;
+}
+@keyframes map-pulse {
+  50% { scale: 1.07; }
+}
+.map-stop.locked .map-button { position: relative; background: #cfc8de; box-shadow: 0 5px 0 #a79dc0; cursor: default; }
+/* Padlock: a body with a shackle above it. */
+.map-stop.locked .map-button::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 16px;
+  margin: 26px auto 0;
+  border-radius: 4px;
+  background: #8a82a8;
+}
+.map-stop.locked .map-button::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 12px;
+  height: 14px;
+  translate: -50% 0;
+  border: 3px solid #8a82a8;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+.map .stars { margin: 0; gap: 0; }
+.map .star { width: 20px; height: 20px; animation: none; }
+.map .star:nth-child(2) { transform: translateY(-3px); }
+.map-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--stage);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-stop.current .map-button { animation: none; }
+}

@@ -67,7 +67,7 @@ function createDetails(lines) {
   return list;
 }
 
-function createStarRow(earned, max) {
+export function createStarRow(earned, max) {
   const row = document.createElement('div');
   row.className = 'stars';
   row.setAttribute('role', 'img');

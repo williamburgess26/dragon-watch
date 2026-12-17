@@ -19,13 +19,13 @@ function cachedFiles() {
   return [...list.matchAll(/'([^']+)'/g)].map((match) => match[1]);
 }
 
-test('the service worker caches every game module, icon and font', () => {
+test('the service worker caches every stylesheet, game module, icon and font', () => {
   const cached = cachedFiles();
   const needed = [
     './',
     './index.html',
-    './style.css',
     './manifest.webmanifest',
+    ...readdirSync(projectRoot).filter((file) => file.endsWith('.css')).map((file) => `./${file}`),
     ...listFiles('src/', '.js'),
     ...listFiles('icons/', '.png'),
     ...listFiles('fonts/', '.woff2'),

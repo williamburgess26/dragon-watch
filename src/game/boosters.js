@@ -1,5 +1,5 @@
-// Boosters: extra slot, shuffle, freeze and clear a colour. Each costs coins and is
-// only charged when it actually does something.
+// Boosters: extra slot, shuffle, freeze and clear a colour. An owned booster is used
+// first; otherwise it costs coins. Nothing is spent unless it actually does something.
 
 import { BOOSTERS, COLORS, RULES } from './config.js';
 import { allCrates, createGrid, isClearable, removeCratesWhere } from './board.js';
@@ -10,7 +10,7 @@ import { shuffle } from './util.js';
 
 const EFFECTS = { extraSlot: addExtraSlot, shuffle: shuffleBoard, freeze: freezeDragons, clearColor };
 
-const NAMES = { extraSlot: '+1 slot', shuffle: 'Shuffle', freeze: 'Freeze', clearColor: 'Clear a colour' };
+export const BOOSTER_NAMES = { extraSlot: '+1 slot', shuffle: 'Shuffle', freeze: 'Freeze', clearColor: 'Clear a colour' };
 
 export const BOOSTER_KINDS = Object.keys(BOOSTERS);
 
@@ -26,14 +26,16 @@ export function isBoosterAvailable(game, kind) {
 export function useBooster(game, kind, random = Math.random) {
   if (game.status !== 'playing') return false;
   const { cost } = BOOSTERS[kind];
-  if (game.coins < cost) {
-    emit(game, 'toast', { text: `${NAMES[kind]} needs ${cost} coins` });
+  const isOwned = game.boosterStock[kind] > 0;
+  if (!isOwned && game.coins < cost) {
+    emit(game, 'toast', { text: `${BOOSTER_NAMES[kind]} needs ${cost} coins` });
     return false;
   }
   const result = EFFECTS[kind](game, random);
   emit(game, 'toast', { text: result.message });
   if (!result.isDone) return false;
-  game.coins -= cost;
+  if (isOwned) game.boosterStock[kind] -= 1;
+  else game.coins -= cost;
   emit(game, 'booster', { kind });
   return true;
 }

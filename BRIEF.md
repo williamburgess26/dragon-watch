@@ -9,7 +9,7 @@ This folder is the starting point. The first draft is already rebuilt as a clean
 1. **Rules and drawing stay separate.**
    - `src/game/` holds the rules only. It never touches the DOM, canvas, `window` or timers. It must run in Node so it can be tested.
    - `src/render/` only draws. It reads game state and never changes it.
-   - `src/ui.js` handles the HTML dialogs and toasts. `src/main.js` wires everything together.
+   - `src/ui.js` handles the HTML dialogs and toasts, `src/level-dialogs.js` the dialogs around a level, and `src/menu/` the home screens (HTML). `src/main.js` wires everything together.
 2. **The game talks to the UI through events.** Game functions push `{ type, ... }` objects onto `game.events`, for example `burst`, `shake`, `toast`, `girl-hit`, `won` and `lost`. `main.js` handles them and clears the list. No callbacks from game code into the UI.
 3. **Every gameplay number lives in `src/game/config.js`.** Speeds, counts, costs and timings all go there. Visual-only sizes and colours go in a named constant at the top of the render file that uses them. No unexplained numbers in code.
 4. **Small, single-purpose pieces.**
@@ -42,6 +42,8 @@ This folder is the starting point. The first draft is already rebuilt as a clean
 ```
 index.html          page shell: canvas, dialog, toast, Home Screen tags
 style.css           page and dialog styles, full-screen Home Screen layout
+menu.css            home screen styles: top bar and level map
+menu-panels.css     home screen styles: spin wheel, rewards, shop
 manifest.webmanifest  Home Screen app name, colours and icons
 service-worker.js   offline cache (APP_FILES, CACHE_VERSION)
 icons/              Home Screen icons (generated, don't edit by hand)
@@ -49,6 +51,14 @@ fonts/              self-hosted Fredoka woff2 and its licence
 tools/make-icons.js draws the icon and writes icons/*.png (pure Node)
 src/main.js         wiring: session, input, frame loop, event handling
 src/ui.js           dialogs and toasts (HTML)
+src/level-dialogs.js  intro, pause, level complete and level lost dialogs
+src/menu/           home screens (HTML), shown between levels
+  menu.js           top bar with coins and tabs; opens a screen, starts a level
+  map-view.js       level map with best stars and locked levels
+  spin-view.js      daily prize wheel (SVG); the ad spin is a stub
+  rewards-view.js   7-day sign-in calendar
+  shop-view.js      booster bundles for coins; real-money items are stubs
+  dom.js            element helpers, booster and coin pictures, reward wording
 src/game/           rules, no DOM
   config.js         all gameplay numbers, colours, paths, level settings
   util.js           seeded random, shuffle, lerp, easing
@@ -60,6 +70,8 @@ src/game/           rules, no DOM
   boosters.js       extra slot, shuffle, freeze, clear a colour
   random-events.js  ice storms and jammed cannons during a level
   events.js         emit(): how game code reports what happened
+  meta.js           progress between levels: coins, boosters, stars, map, shop
+  rewards.js        daily spin and sign-in streak (dates passed in as YYYY-MM-DD)
   game.js           game state, player actions, update loop
 src/render/         drawing only
   layout.js         screen layout and tap hit-testing
@@ -99,9 +111,9 @@ tests/              node:test tests for the rules and the offline file list
 - **Clogging:** a cannon whose colour isn't on screen waits and blocks its socket. This is the core tension.
 - **Dragon reaches the girl:** she loses 1 heart and that dragon is knocked back.
 - **Lose:** 0 hearts. The lost screen shows how much of the dragons was cleared, and **Try again** replays the same board.
-- **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level** and **Replay**.
+- **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level**, **Replay** and **Back to map**.
 - **Stars:** one per heart left on a win (3 hearts = 3 stars), from `STARS` in `config.js`.
-- **Boosters:** bought with coins (`BOOSTERS` in `config.js`), charged only when they do something. Buttons dim when unaffordable or unavailable.
+- **Boosters:** an owned booster (from the shop, spin or sign-in) is used first, shown as a green ×count badge. Otherwise it is bought with coins (`BOOSTERS` in `config.js`). Either is taken only when it does something. Buttons dim when unaffordable or unavailable.
   - **+1 slot (80):** the VIP socket works as a cannon slot for the rest of the level. Once per level.
   - **Shuffle (40):** rebuilds the remaining crates with the level builder, so the board stays clearable and keeps the same colours.
   - **Freeze (60):** dragons stand still for 6 seconds while cannons keep firing.
@@ -110,7 +122,12 @@ tests/              node:test tests for the rules and the offline file list
   - **Ice storm:** one dragon with segments on screen freezes solid for 5 s. It stops moving, and its segments can't be shot until it thaws, so cannons that need it wait.
   - **Jammed cannon:** a loaded cannon stops firing for 6 s. Tapping its slot fixes it at once.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
-- **Retry coins:** a retry after a loss, or a restart from pause, starts with the coins the level began with. Coins from a won level are kept on Replay.
+- **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them, and only a win writes back (`settleWin`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
+- **Level map:** every level up to the furthest one can be played or replayed. The next `META.mapPreviewLevels` levels show locked. Each stop shows its best stars.
+- **Daily spin:** one free spin per calendar day for a prize from `META.spinPrizes` (coins or a booster). "Watch an ad" is a stub that only shows a toast.
+- **Sign-in rewards:** claim once a day from `META.signInRewards`. Claiming on the next day moves along the 7 days, and after day 7 it starts again. Missing a day starts again at day 1. On opening the app, the rewards screen comes first if today's reward is unclaimed.
+- **Shop:** booster bundles for coins (`META.shop`). Real-money items (`isPurchase`) are stubs: they show "Purchases are not set up yet. Nothing was charged." and give nothing.
+- **Saving:** `meta` lives in memory until step 7, so closing the app starts over.
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
 
 ## Look (original)
@@ -152,7 +169,7 @@ tests/              node:test tests for the rules and the offline file list
 2. **Win/lose polish (done):** star rating, level-complete screen and retry flow.
 3. **Boosters (done):** +1 temporary slot, shuffle board, freeze dragons and remove one colour.
 4. **Random events (done):** frozen dragon, jammed cannon.
-5. **Meta layer:** level map, daily spin, sign-in rewards and a shop. Stub any ads and purchases.
+5. **Meta layer (done):** level map, daily spin, sign-in rewards and a shop. Ads and purchases are stubs.
 6. **Sound effects and haptics:** add on/off toggles in settings.
 7. **Save progress:** store it locally.
 
@@ -164,3 +181,4 @@ tests/              node:test tests for the rules and the offline file list
 - A covered crate can never leave.
 - A full cannon bar always shows "Need more cannon slots".
 - Shots never exceed segments, and progress reaches exactly 100% on a win.
+- Only a win changes saved progress, and stubbed purchases never grant anything.

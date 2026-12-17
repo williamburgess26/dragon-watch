@@ -8,17 +8,23 @@ import { createCannon, updateCannons, updateShots } from './combat.js';
 import { createDragon, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
 import { emit } from './events.js';
 import { createLevel } from './level.js';
+import { emptyBoosterStock } from './meta.js';
 import { firstEventDelay, unjamCannon, updateRandomEvents } from './random-events.js';
 import { createRandom } from './util.js';
 
-export function createGame(levelNumber, coins, random = createRandom(levelSeed(levelNumber))) {
+/**
+ * Options: `random` builds the board (by default the level's fixed seed, so a level
+ * always looks the same) and `boosterStock` is the boosters the player owns.
+ */
+export function createGame(levelNumber, coins, options = {}) {
+  const { random = createRandom(levelSeed(levelNumber)), boosterStock = emptyBoosterStock() } = options;
   const level = createLevel(levelNumber, random);
   return {
     level: levelNumber,
     status: 'playing', // 'playing' | 'won' | 'lost'
     hearts: RULES.startingHearts,
     coins,
-    startCoins: coins, // what the player had when the level began
+    boosterStock: { ...boosterStock }, // owned boosters, used before paying coins
     coinsEarned: 0, // from hits and the win bonus, shown on the level-complete screen
     stars: 0, // set on a win
     dragonSpeed: level.settings.dragonSpeed,
@@ -43,11 +49,6 @@ export function progress(game) {
 
 export function starsForHeartsLeft(hearts) {
   return STARS.byHeartsLeft[hearts] ?? 0;
-}
-
-/** Coins to start a retry with: coins from an attempt that was lost or abandoned aren't kept. */
-export function retryCoins(game) {
-  return game.status === 'won' ? game.coins : game.startCoins;
 }
 
 /* ---------- player actions ---------- */
