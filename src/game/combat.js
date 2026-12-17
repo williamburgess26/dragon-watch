@@ -17,6 +17,7 @@ export function createCannon(color) {
     cooldown: 0,
     recoil: 0,
     emptyTimer: 0,
+    jamTimer: 0, // seconds left jammed (random event); tapping the slot clears it
   };
 }
 
@@ -29,8 +30,12 @@ export function updateCannons(game, dt) {
       return;
     }
 
-    cannon.cooldown -= dt;
     cannon.recoil = Math.max(0, cannon.recoil - dt);
+    if (cannon.jamTimer > 0) {
+      cannon.jamTimer = Math.max(0, cannon.jamTimer - dt);
+      return;
+    }
+    cannon.cooldown -= dt;
     if (cannon.shotsLeft > 0 && cannon.cooldown <= 0) fire(game, cannon, index);
 
     const hasShotInFlight = game.shots.some((shot) => shot.cannon === cannon);
@@ -70,6 +75,7 @@ function fire(game, cannon, slotIndex) {
 function findTarget(game, color) {
   let best = null;
   for (const dragon of game.dragons) {
+    if (dragon.iceTimer > 0) continue; // iced segments can't be hit until the dragon thaws
     // Lower index = further along the path, so the first match is this dragon's best.
     const index = dragon.segments.findIndex((s) => s.color === color && !s.targeted);
     if (index < 0 || !isOnScreen(segmentPosition(dragon, index))) continue;

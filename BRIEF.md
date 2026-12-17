@@ -58,6 +58,7 @@ src/game/           rules, no DOM
   dragon.js         dragon and segment positions
   combat.js         cannons, targeting, shots, hits
   boosters.js       extra slot, shuffle, freeze, clear a colour
+  random-events.js  ice storms and jammed cannons during a level
   events.js         emit(): how game code reports what happened
   game.js           game state, player actions, update loop
 src/render/         drawing only
@@ -105,6 +106,9 @@ tests/              node:test tests for the rules and the offline file list
   - **Shuffle (40):** rebuilds the remaining crates with the level builder, so the board stays clearable and keeps the same colours.
   - **Freeze (60):** dragons stand still for 6 seconds while cannons keep firing.
   - **Clear a colour (120):** picks the colour of the untargeted segment closest to the girl that still has crates, removes all its crates and the segments they would have shot (closest first), so shots still equal segments. If dropping crates blocks the board, it is rebuilt.
+- **Random events (from level 2):** the first can come 12 s into a level, then one every 14–22 s (`RANDOM_EVENTS` in `config.js`). They never change shots or segments, so levels stay winnable.
+  - **Ice storm:** one dragon with segments on screen freezes solid for 5 s. It stops moving, and its segments can't be shot until it thaws, so cannons that need it wait.
+  - **Jammed cannon:** a loaded cannon stops firing for 6 s. Tapping its slot fixes it at once.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
 - **Retry coins:** a retry after a loss, or a restart from pause, starts with the coins the level began with. Coins from a won level are kept on Replay.
 - **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
@@ -147,7 +151,7 @@ tests/              node:test tests for the rules and the offline file list
 1. **Stacked 3D pile (done):** layered crates, where lower layers are tappable only once uncovered, plus diagonal arrows. Solvability is tested in `tests/level.test.js`, and the layer rules in `tests/board.test.js`.
 2. **Win/lose polish (done):** star rating, level-complete screen and retry flow.
 3. **Boosters (done):** +1 temporary slot, shuffle board, freeze dragons and remove one colour.
-4. **Random events:** frozen dragon, jammed cannon.
+4. **Random events (done):** frozen dragon, jammed cannon.
 5. **Meta layer:** level map, daily spin, sign-in rewards and a shop. Stub any ads and purchases.
 6. **Sound effects and haptics:** add on/off toggles in settings.
 7. **Save progress:** store it locally.

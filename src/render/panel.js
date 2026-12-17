@@ -15,6 +15,8 @@ const PALETTE = {
   vip: '#ffc23d',
   label: '#c7c3ea',
   cannonBase: '#1d2045',
+  jamShade: '#1d2045a0',
+  jamBadge: '#ff4d6d',
 };
 
 const RECOIL_DISTANCE = 30; // pixels per second of recoil time
@@ -39,6 +41,7 @@ export function drawCannonBar(ctx, layout, slots) {
     const cannon = slot.cannon;
     if (cannon && cannon.arrivalTimer <= 0) {
       drawCannon(ctx, x, y, radius * 0.95, cannon);
+      if (cannon.jamTimer > 0) drawJam(ctx, x, y, radius);
       circle(ctx, x - 12, y + radius + 11, 4, { fill: COLORS[cannon.color].fill });
       text(ctx, `×${cannon.shotsLeft}`, x + 5, y + radius + 11, { size: 12, color: '#fff' });
     }
@@ -62,6 +65,15 @@ function drawTemporarySlot(ctx, x, y, radius) {
   circle(ctx, x, y, radius * 0.78, { stroke: PALETTE.vip, lineWidth: 3 });
   ctx.setLineDash([]);
   text(ctx, '+1', x, y, { size: radius * 0.48, color: PALETTE.vip });
+}
+
+/** A jammed cannon: greyed out, with a badge telling the player to tap it. */
+function drawJam(ctx, x, y, radius) {
+  circle(ctx, x, y, radius, { fill: PALETTE.jamShade });
+  const width = radius * 1.3;
+  const height = radius * 0.6;
+  roundRect(ctx, x - width / 2, y - height / 2, width, height, height / 2, { fill: PALETTE.jamBadge, stroke: '#fff' });
+  text(ctx, 'TAP!', x, y + 1, { size: height * 0.6, color: '#fff' });
 }
 
 function drawCannon(ctx, x, y, size, cannon) {

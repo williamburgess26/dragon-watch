@@ -29,6 +29,8 @@ const PALETTE = {
   fireHot: '#ffd23f',
   fireWarm: '#ff7a2f',
   frost: '#d6f1ffb0',
+  ice: '#c4ecff9c', // an ice storm: a see-through block, so the colour still shows for planning
+  iceShine: '#ffffff',
 };
 
 export function drawField(ctx, layout) {
@@ -108,15 +110,26 @@ export function drawDragon(ctx, layout, dragon, { clock, isFrozen }) {
     const { fill, shade } = COLORS[dragon.segments[i].color];
     circle(ctx, point.x, point.y, radius, { fill, stroke: shade });
     circle(ctx, point.x - radius * 0.3, point.y - radius * 0.35, radius * 0.28, { fill: '#ffffff88' });
-    if (isFrozen) circle(ctx, point.x, point.y, radius, { fill: PALETTE.frost, stroke: '#fff' });
+    if (dragon.iceTimer > 0) drawIceBlock(ctx, point.x, point.y, radius);
+    else if (isFrozen) circle(ctx, point.x, point.y, radius, { fill: PALETTE.frost, stroke: '#fff' });
   }
   const head = headPosition(dragon);
   const headPoint = toScreen(layout, head);
   drawDragonHead(ctx, headPoint.x, headPoint.y, head.angle, radius * 1.15);
-  if (isFrozen) ellipse(ctx, headPoint.x, headPoint.y, radius * 1.6, radius * 1.3, { fill: PALETTE.frost });
+  if (dragon.iceTimer > 0 || isFrozen) {
+    const coating = dragon.iceTimer > 0 ? PALETTE.ice : PALETTE.frost;
+    ellipse(ctx, headPoint.x, headPoint.y, radius * 1.6, radius * 1.3, { fill: coating });
+  }
   ctx.globalAlpha = 1;
 
   if (dragon.fireTimer > 0) drawFireBreath(ctx, layout, dragon, clock, radius);
+}
+
+/** A segment sealed in ice: a pale block with a glint, so it reads as untouchable. */
+function drawIceBlock(ctx, x, y, radius) {
+  const size = radius * 2.1;
+  roundRect(ctx, x - size / 2, y - size / 2, size, size, radius * 0.45, { fill: PALETTE.ice, stroke: PALETTE.iceShine });
+  polygon(ctx, [[x - radius * 0.6, y - radius * 0.2], [x - radius * 0.2, y - radius * 0.65], [x - radius * 0.05, y - radius * 0.5], [x - radius * 0.45, y - radius * 0.05]], { fill: PALETTE.iceShine });
 }
 
 function drawDragonHead(ctx, x, y, angle, size) {

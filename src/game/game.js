@@ -8,6 +8,7 @@ import { createCannon, updateCannons, updateShots } from './combat.js';
 import { createDragon, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
 import { emit } from './events.js';
 import { createLevel } from './level.js';
+import { firstEventDelay, unjamCannon, updateRandomEvents } from './random-events.js';
 import { createRandom } from './util.js';
 
 export function createGame(levelNumber, coins, random = createRandom(levelSeed(levelNumber))) {
@@ -24,6 +25,7 @@ export function createGame(levelNumber, coins, random = createRandom(levelSeed(l
     grid: level.grid,
     pileSettings: level.settings, // kept so the shuffle booster can rebuild the pile the same way
     freezeTimer: 0, // seconds the dragons stay frozen (freeze booster)
+    nextEventIn: firstEventDelay(levelNumber), // seconds to the next random event, or null for none
     dragons: level.dragonColors.map((colors, i) => createDragon(i, colors)),
     slots: SLOTS.kinds.map((kind) => ({ kind, cannon: null })),
     flyingCrates: [],
@@ -80,7 +82,7 @@ export function isOpenSlot(slot) {
 
 export function tapSlot(game, index) {
   const slot = game.slots[index];
-  if (!slot) return;
+  if (!slot || unjamCannon(game, index)) return;
 
   if (slot.kind === 'locked') {
     if (game.coins < RULES.unlockCost) {
@@ -97,10 +99,12 @@ export function tapSlot(game, index) {
 
 /* ---------- simulation ---------- */
 
-export function update(game, dt) {
+/** `random` drives random events; tests pass a seeded one. */
+export function update(game, dt, random = Math.random) {
   if (game.status !== 'playing') return;
   updateDragons(game, dt);
   if (game.status !== 'playing') return;
+  updateRandomEvents(game, dt, random);
   updateCannons(game, dt);
   updateShots(game, dt);
   updateFlyingCrates(game, dt);
@@ -115,6 +119,10 @@ function updateDragons(game, dt) {
     if (isDefeated(dragon)) {
       dragon.head -= DRAGON.retreatSpeed * dt;
       dragon.opacity = Math.max(0, dragon.opacity - DRAGON.fadeSpeed * dt);
+      continue;
+    }
+    if (dragon.iceTimer > 0) {
+      dragon.iceTimer = Math.max(0, dragon.iceTimer - dt);
       continue;
     }
     if (isFrozen) continue;

@@ -13,6 +13,7 @@ export function createDragon(index, colors) {
     head: DRAGON.startDistances[index],
     segments: colors.map((color) => ({ color, targeted: false })),
     fireTimer: 0,
+    iceTimer: 0, // seconds left frozen solid by an ice storm: no moving, no being shot
     fireFrom: null,
     opacity: 1,
   };

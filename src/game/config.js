@@ -71,6 +71,18 @@ export const BOOSTERS = {
   clearColor: { cost: 120 }, // removes one colour's crates and their segments
 };
 
+// Random events that shake up a level: an ice storm freezes one dragon solid (it stops,
+// but can't be shot), and a jammed cannon stops firing until tapped or it clears itself.
+export const RANDOM_EVENTS = {
+  fromLevel: 2, // level 1 stays calm while the player learns
+  firstDelay: 12, // seconds into the level before the first event can happen
+  minGap: 14, // seconds between events
+  maxGap: 22,
+  retryDelay: 2, // when nothing can be affected right now, try again this soon
+  iceDuration: 5,
+  jamDuration: 6,
+};
+
 // Stars for a win, by hearts left: a win with no hearts lost earns all three.
 export const STARS = { max: 3, byHeartsLeft: { 3: 3, 2: 2, 1: 1 } };
 
