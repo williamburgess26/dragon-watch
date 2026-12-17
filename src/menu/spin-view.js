@@ -2,18 +2,20 @@
 
 import { COLORS, META } from '../game/config.js';
 import { canSpin, spinWheel } from '../game/rewards.js';
-import { button, describeReward, element, svgElement } from './dom.js';
+import { startCountdown } from './countdown.js';
+import { button, describeReward, element, rewardPicture, svgElement } from './dom.js';
 
 const WHEEL_RADIUS = 96; // in the wheel's own SVG units
 const LABEL_RADIUS = 62;
 const SPIN_TURNS = 5; // whole turns before landing, so it feels like a spin
 const SPIN_MS = 3600; // matches the transition in menu.css
+const REWARD_PICTURE_SIZE = 56;
 const SHORT_NAMES = { extraSlot: '+1 Slot', shuffle: 'Shuffle', freeze: 'Freeze', clearColor: 'Clear' };
 
 export function buildSpinPanel({ meta, today, ui, feedback, refresh }) {
   const wheel = element('div', { className: 'wheel' }, [buildWheelFace()]);
   const isAvailable = canSpin(meta, today);
-  const spinButton = button(isAvailable ? 'Spin!' : 'Next free spin tomorrow', {
+  const spinButton = button('Spin!', {
     className: 'go',
     isDisabled: !isAvailable,
     onClick: () => {
@@ -28,11 +30,13 @@ export function buildSpinPanel({ meta, today, ui, feedback, refresh }) {
         ui.showDialog({
           title: 'You won!',
           message: describeReward(prize),
+          pictures: [rewardPicture(prize, REWARD_PICTURE_SIZE)],
           buttons: [{ label: 'Great', style: 'go', onClick: refresh }],
         });
       }, isAnimated ? SPIN_MS : 0);
     },
   });
+  if (!isAvailable) startCountdown(spinButton, (left) => `Next free spin in ${left}`, refresh);
   const adButton = button('Watch an ad for another spin', {
     onClick: () => ui.showToast('Ads are not set up yet'),
   });

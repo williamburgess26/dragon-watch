@@ -95,9 +95,7 @@ export const HINTS = {
   upcomingCount: 5, // colours shown for each dragon's segments still off-screen
 };
 
-export const DANGER = {
-  warningDistance: 0.12, // path distance from the girl where the warning starts
-};
+export const DANGER = { warningDistance: 0.12 }; // path distance from the girl where the warning starts
 
 // The layer around levels: map, daily spin, sign-in rewards and shop.
 // A reward is { coins } or { booster, count }.
@@ -132,6 +130,10 @@ export const META = {
     { id: 'no-ads', isPurchase: true, price: '$2.99' },
   ],
 };
+
+// Chapters of levels (ending on a boss) each have a star chest, opened once at chestStars
+// of their 30 stars for coins and a booster that changes from chapter to chapter.
+export const CHAPTERS = { size: 10, chestStars: 20, chestCoins: 150, chestBoosters: ['extraSlot', 'freeze', 'shuffle', 'clearColor'] };
 
 // Stars for a win, by hearts left: a win with no hearts lost earns all three.
 export const STARS = { max: 3, byHeartsLeft: { 3: 3, 2: 2, 1: 1 } };

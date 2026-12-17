@@ -19,11 +19,13 @@ export function createUi({ overlay, card, toast, banner }) {
    * details: optional short lines under the message. A line can be text, or
    *   { countTo, before, after } to count up from 0, such as '+' 57 ' coins'
    * tip: optional { title, text } shown in a "New!" box, for a mechanic seen for the first time
+   * pictures: optional elements, such as rewards, that pop in under the title
    */
-  function showDialog({ title, message, buttons, stars, details = [], tip }) {
+  function showDialog({ title, message, buttons, stars, details = [], tip, pictures = [] }) {
     const heading = createText('h2', title);
     const parts = [heading];
     if (stars) parts.push(createStarRow(stars.earned, stars.max));
+    if (pictures.length) parts.push(createPictureRow(pictures));
     if (message) parts.push(createText('p', message));
     if (details.length) parts.push(createDetails(details));
     if (tip) parts.push(createTip(tip));
@@ -109,6 +111,14 @@ function createCounter({ countTo, before = '', after = '' }) {
   };
   requestAnimationFrame(tick);
   return line;
+}
+
+function createPictureRow(pictures) {
+  const row = document.createElement('div');
+  row.className = 'reward-pictures';
+  pictures.forEach((picture, index) => picture.style.setProperty('--pop-index', index));
+  row.append(...pictures);
+  return row;
 }
 
 function createTip({ title, text }) {

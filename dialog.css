@@ -1,0 +1,71 @@
+/* Dialogs over the game: the card, its buttons, stars, details, "New!" tips and reward pictures. */
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  padding: 20px;
+  background: #1a1730b8;
+}
+#overlay.open { display: grid; animation: fade-in 0.2s ease-out; }
+#overlay.open .dialog { animation: card-in 0.28s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes card-in {
+  from { opacity: 0; scale: 0.85; }
+}
+
+.dialog {
+  width: min(300px, 100%);
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--card-ink);
+  text-align: center;
+  box-shadow: 0 8px 0 #d9c7a6;
+}
+.dialog h2 { margin: 0 0 6px; font-size: 30px; line-height: 1.05; }
+.dialog p { margin: 0 0 14px; color: #6a6185; font-size: 15px; }
+.dialog button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 14px;
+  font: 700 18px var(--font);
+  color: #fff;
+  cursor: pointer;
+  background: #3ea2ff;
+  box-shadow: 0 4px 0 #1f6fc4;
+}
+.dialog button.go { background: #4fb84a; box-shadow: 0 4px 0 #2f8a2f; }
+.dialog button.retry { background: #ff6b5b; box-shadow: 0 4px 0 #c9443a; }
+.dialog button:focus-visible { outline: 3px solid var(--card-ink); outline-offset: 2px; }
+
+/* Level-complete stars: the middle one sits higher, earned ones pop in one after another. */
+.stars { display: flex; justify-content: center; gap: 4px; margin: 4px 0 10px; }
+.star { width: 56px; height: 56px; fill: #ddd3c0; stroke: #c4b79c; stroke-width: 1.2; stroke-linejoin: round; }
+.star:nth-child(2) { transform: translateY(-10px) scale(1.15); }
+.star.earned {
+  fill: #ffc23d;
+  stroke: #c98a0f;
+  animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(0.15s + var(--star-index) * 0.25s);
+}
+@keyframes star-pop {
+  from { opacity: 0; scale: 0.2; }
+}
+
+.dialog .details { margin: -4px 0 12px; padding: 0; list-style: none; color: #6a6185; font-size: 15px; font-weight: 700; }
+
+.reward-pictures { display: flex; justify-content: center; gap: 14px; margin: 4px 0 12px; padding: 10px; border-radius: 50%; background: radial-gradient(circle, #fff3a0, transparent 70%); }
+.reward-pictures > * { animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: calc(0.1s + var(--pop-index) * 0.2s); }
+
+.dialog .tip { position: relative; margin: 4px 0 16px; padding: 14px 12px 4px; border: 2px dashed #ffb547; border-radius: 14px; background: #fff1d6; text-align: left; }
+.dialog .tip strong { display: block; margin-bottom: 2px; font-size: 16px; }
+.dialog .tip p { margin: 0 0 10px; font-size: 14px; }
+.dialog .tip .badge { position: absolute; top: -11px; left: 12px; padding: 1px 9px; border-radius: 999px; background: #ff6b5b; color: #fff; font-size: 13px; font-weight: 800; }

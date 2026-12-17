@@ -2,7 +2,7 @@
 // reached and best stars, the shop, tips already shown, and the player's settings.
 // Levels start from it, and only a win writes back.
 
-import { BOOSTERS, META, RULES } from './config.js';
+import { BOOSTERS, CHAPTERS, META, RULES } from './config.js';
 import { coinsKeptOnLoss } from './outcome.js';
 import { TUTORIAL_TIP } from './tips.js';
 
@@ -19,6 +19,7 @@ export function createMeta() {
     lastSpinDay: null, // 'YYYY-MM-DD' of the last daily spin
     signIn: { lastDay: null, streak: 0 }, // days claimed in a row
     seenTips: [], // ids of "New!" tips already shown, so each appears once
+    openedChests: [], // chapter numbers whose star chest has been opened
     settings: { isSoundOn: true, isMusicOn: true, isVibrationOn: true, showSymbols: true },
   };
 }
@@ -41,9 +42,9 @@ export function isLevelUnlocked(meta, level) {
   return level >= 1 && level <= meta.furthestLevel;
 }
 
-/** Every level reached, plus a few locked ones ahead, for the map. */
+/** Every level reached, plus a few locked ones ahead, for the map, filled out to a whole chapter. */
 export function mapLevels(meta) {
-  const count = meta.furthestLevel + META.mapPreviewLevels;
+  const count = Math.ceil((meta.furthestLevel + META.mapPreviewLevels) / CHAPTERS.size) * CHAPTERS.size;
   return Array.from({ length: count }, (_, i) => {
     const level = i + 1;
     return { level, stars: meta.bestStars[level] ?? 0, isUnlocked: isLevelUnlocked(meta, level) };

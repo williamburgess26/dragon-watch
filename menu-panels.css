@@ -87,7 +87,8 @@
   background: #ebe5f6;
   text-align: left;
 }
-.shop-name { font-weight: 700; }
+.shop-name { display: flex; flex-direction: column; font-weight: 700; line-height: 1.2; }
+.shop-owned { color: #6a6185; font-size: 13px; font-weight: 600; }
 .buy {
   min-width: 92px;
   min-height: 40px;

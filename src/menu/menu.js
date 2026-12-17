@@ -1,8 +1,9 @@
 // The home screen around the levels: a top bar with coins and tabs, and the map,
 // daily spin, sign-in rewards, shop and settings screens.
 
+import { openChest } from '../game/chests.js';
 import { canSpin, signInRewardDue } from '../game/rewards.js';
-import { button, coinPicture, element, svgElement } from './dom.js';
+import { button, coinPicture, describeReward, element, rewardPicture, svgElement } from './dom.js';
 import { buildMap } from './map-view.js';
 import { buildRewardsPanel } from './rewards-view.js';
 import { buildSettingsPanel } from './settings-view.js';
@@ -11,9 +12,10 @@ import { buildSpinPanel } from './spin-view.js';
 
 const COIN_SIZE = 18;
 const GEAR_TEETH = 8;
+const REWARD_PICTURE_SIZE = 56;
 
 const SCREENS = {
-  map: { label: 'Map', build: ({ meta, play }) => buildMap(meta, play) },
+  map: { label: 'Map', build: (context) => buildMap({ ...context, onPick: context.play }) },
   spin: { label: 'Spin', build: buildSpinPanel, hasNews: ({ meta, today }) => canSpin(meta, today) },
   rewards: { label: 'Rewards', build: buildRewardsPanel, hasNews: ({ meta, today }) => signInRewardDue(meta, today) !== null },
   shop: { label: 'Shop', build: buildShopPanel },
@@ -26,11 +28,14 @@ const SCREENS = {
  */
 export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver }) {
   let screen = 'map';
+  let shownFurthest = null; // the furthest level when the map was last shown, to spot a new unlock
 
   /** isNewScreen slides the panel in; a refresh of the same screen (a switch, a claim) doesn't. */
   function render({ isNewScreen = false } = {}) {
     const refresh = () => render();
-    const context = { meta: getMeta(), today: getToday(), ui, feedback, refresh, play, startOver };
+    const meta = getMeta();
+    const justUnlocked = screen === 'map' ? noteUnlock(meta) : null;
+    const context = { meta, today: getToday(), ui, feedback, refresh, play, startOver, justUnlocked, onOpenChest };
     const className = isNewScreen ? 'menu-body entering' : 'menu-body';
     const body = element('div', { className }, [SCREENS[screen].build(context)]);
     root.replaceChildren(buildTopBar(context), body);
@@ -52,6 +57,26 @@ export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver })
     return element('header', { className: 'menu-bar' }, [coins, element('nav', { className: 'tabs' }, tabs)]);
   }
 
+  /** The level a win opened since the map was last shown, once, or null. */
+  function noteUnlock(meta) {
+    const isNew = shownFurthest !== null && meta.furthestLevel > shownFurthest;
+    shownFurthest = meta.furthestLevel;
+    if (isNew) feedback.play('unlock');
+    return isNew ? meta.furthestLevel : null;
+  }
+
+  function onOpenChest(chapter) {
+    const rewards = openChest(getMeta(), chapter);
+    if (!rewards) return;
+    feedback.play('reward');
+    ui.showDialog({
+      title: 'Star chest!',
+      message: rewards.map(describeReward).join(' and '),
+      pictures: rewards.map((reward) => rewardPicture(reward, REWARD_PICTURE_SIZE)),
+      buttons: [{ label: 'Great', style: 'go', onClick: () => render() }],
+    });
+  }
+
   function open(name) {
     screen = name;
     render({ isNewScreen: true });
@@ -67,6 +92,7 @@ export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver })
 
   function startOver() {
     onStartOver();
+    shownFurthest = null;
     open('map');
   }
 

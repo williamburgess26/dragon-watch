@@ -30,6 +30,7 @@ export function restoreMeta(data) {
       streak: wholeNumber(saved.signIn?.streak, fresh.signIn.streak),
     },
     seenTips: restoreSeenTips(saved),
+    openedChests: restoreChapterList(saved.openedChests),
     settings: restoreSwitches(saved.settings, fresh.settings),
   };
 }
@@ -39,6 +40,11 @@ function restoreSeenTips(saved) {
   const seen = Array.isArray(saved.seenTips) ? saved.seenTips.filter(isKnownTip) : [];
   if (wholeNumber(saved.furthestLevel, 1) > 1) seen.push(TUTORIAL_TIP);
   return [...new Set(seen)];
+}
+
+function restoreChapterList(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((chapter) => Number.isInteger(chapter) && chapter >= 1))];
 }
 
 function isObject(value) {

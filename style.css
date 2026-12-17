@@ -60,7 +60,15 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
     display: grid;
     place-items: center;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: var(--stage);
+    /* Side scenery for screens wider than the game, such as an iPad: a tower and dunes on
+       each side, clouds, and the plaza's sky-to-sand colours. Drawn here, so nothing to load. */
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 600'%3E%3Cg%3E%3Cpath d='M0 400 Q130 330 300 420 V600 H0Z' fill='%23e9b96a'/%3E%3Crect x='60' y='250' width='74' height='230' fill='%23c98a4e'/%3E%3Cpath d='M56 250 h14 v-16 h12 v16 h14 v-16 h12 v16 h14 v-16 h12 v16 h4 v10 h-82Z' fill='%23b0743c'/%3E%3Cpath d='M48 236 L97 172 L146 236Z' fill='%238a6bff'/%3E%3Cpath d='M97 172 V140 L124 149 L97 158' fill='%23ff6b5b'/%3E%3Crect x='86' y='296' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Crect x='86' y='372' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Cpath d='M0 480 Q170 430 300 500 V600 H0Z' fill='%23eec27e'/%3E%3Ccircle cx='210' cy='470' r='18' fill='%2362c95a'/%3E%3Ccircle cx='232' cy='478' r='14' fill='%234fb84a'/%3E%3C/g%3E%3C/svg%3E") left bottom / auto 62% no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 600'%3E%3Cg transform='translate(300 0) scale(-1 1)'%3E%3Cpath d='M0 400 Q130 330 300 420 V600 H0Z' fill='%23e9b96a'/%3E%3Crect x='60' y='250' width='74' height='230' fill='%23c98a4e'/%3E%3Cpath d='M56 250 h14 v-16 h12 v16 h14 v-16 h12 v16 h14 v-16 h12 v16 h4 v10 h-82Z' fill='%23b0743c'/%3E%3Cpath d='M48 236 L97 172 L146 236Z' fill='%238a6bff'/%3E%3Cpath d='M97 172 V140 L124 149 L97 158' fill='%23ff6b5b'/%3E%3Crect x='86' y='296' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Crect x='86' y='372' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Cpath d='M0 480 Q170 430 300 500 V600 H0Z' fill='%23eec27e'/%3E%3Ccircle cx='210' cy='470' r='18' fill='%2362c95a'/%3E%3Ccircle cx='232' cy='478' r='14' fill='%234fb84a'/%3E%3C/g%3E%3C/svg%3E") right bottom / auto 62% no-repeat,
+      radial-gradient(ellipse 9% 3% at 14% 16%, #fff 98%, transparent),
+      radial-gradient(ellipse 7% 2.5% at 88% 24%, #fff 98%, transparent),
+      radial-gradient(ellipse 6% 2% at 80% 9%, #ffffffcc 98%, transparent),
+      linear-gradient(#a6dcea, #f4dca6 62%, #eec27e);
   }
   header,
   .how {
@@ -85,73 +93,6 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
   -webkit-user-select: none;
 }
 
-#overlay {
-  position: absolute;
-  inset: 0;
-  display: none;
-  place-items: center;
-  padding: 20px;
-  background: #1a1730b8;
-}
-#overlay.open { display: grid; animation: fade-in 0.2s ease-out; }
-#overlay.open .dialog { animation: card-in 0.28s cubic-bezier(0.3, 1.4, 0.5, 1); }
-
-@keyframes fade-in {
-  from { opacity: 0; }
-}
-@keyframes card-in {
-  from { opacity: 0; scale: 0.85; }
-}
-
-.dialog {
-  width: min(300px, 100%);
-  padding: 22px;
-  border-radius: 20px;
-  background: var(--card);
-  color: var(--card-ink);
-  text-align: center;
-  box-shadow: 0 8px 0 #d9c7a6;
-}
-.dialog h2 { margin: 0 0 6px; font-size: 30px; line-height: 1.05; }
-.dialog p { margin: 0 0 14px; color: #6a6185; font-size: 15px; }
-.dialog button {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  margin-top: 10px;
-  border: 0;
-  border-radius: 14px;
-  font: 700 18px var(--font);
-  color: #fff;
-  cursor: pointer;
-  background: #3ea2ff;
-  box-shadow: 0 4px 0 #1f6fc4;
-}
-.dialog button.go { background: #4fb84a; box-shadow: 0 4px 0 #2f8a2f; }
-.dialog button.retry { background: #ff6b5b; box-shadow: 0 4px 0 #c9443a; }
-.dialog button:focus-visible { outline: 3px solid var(--card-ink); outline-offset: 2px; }
-
-/* Level-complete stars: the middle one sits higher, earned ones pop in one after another. */
-.stars { display: flex; justify-content: center; gap: 4px; margin: 4px 0 10px; }
-.star { width: 56px; height: 56px; fill: #ddd3c0; stroke: #c4b79c; stroke-width: 1.2; stroke-linejoin: round; }
-.star:nth-child(2) { transform: translateY(-10px) scale(1.15); }
-.star.earned {
-  fill: #ffc23d;
-  stroke: #c98a0f;
-  animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
-  animation-delay: calc(0.15s + var(--star-index) * 0.25s);
-}
-@keyframes star-pop {
-  from { opacity: 0; scale: 0.2; }
-}
-
-.dialog .details { margin: -4px 0 12px; padding: 0; list-style: none; color: #6a6185; font-size: 15px; font-weight: 700; }
-
-.dialog .tip { position: relative; margin: 4px 0 16px; padding: 14px 12px 4px; border: 2px dashed #ffb547; border-radius: 14px; background: #fff1d6; text-align: left; }
-.dialog .tip strong { display: block; margin-bottom: 2px; font-size: 16px; }
-.dialog .tip p { margin: 0 0 10px; font-size: 14px; }
-.dialog .tip .badge { position: absolute; top: -11px; left: 12px; padding: 1px 9px; border-radius: 999px; background: #ff6b5b; color: #fff; font-size: 13px; font-weight: 800; }
-
 #toast {
   position: absolute;
   left: 50%;
@@ -172,10 +113,11 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 }
 #toast.open { opacity: 1; }
 
-/* Tap to load a new version. Only on the home screens, so it never covers crates mid-level. */
+/* Tap to load a new version. Only on the home screens, so it never covers crates mid-level.
+   It sits above the map's Play button. */
 .banner {
   position: absolute;
-  bottom: 20px;
+  bottom: 84px;
   left: 50%;
   z-index: 2;
   translate: -50% 0;

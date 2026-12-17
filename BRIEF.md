@@ -43,8 +43,10 @@ This folder is the starting point. The first draft is already rebuilt as a clean
 
 ```
 index.html          page shell: canvas, dialog, toast, Home Screen tags
-style.css           page and dialog styles, full-screen Home Screen layout
-menu.css            home screen styles: top bar and level map
+style.css           page styles, toast, update banner, full-screen Home Screen layout and its iPad side scenery
+dialog.css          dialog styles: card, buttons, stars, tips, reward pictures
+menu.css            home screen styles: top bar and screen frame
+map.css             level map styles: chapters, stops, star chests, Play button
 menu-panels.css     home screen styles: spin wheel, rewards, shop, settings
 manifest.webmanifest  Home Screen app name, colours and icons
 service-worker.js   offline cache (APP_FILES, CACHE_VERSION)
@@ -61,10 +63,11 @@ src/ui.js           dialogs, queued toasts and the update banner (HTML)
 src/level-dialogs.js  intro (with the guided level 1 and "New!" tips), tip, pause, complete and lost dialogs
 src/menu/           home screens (HTML), shown between levels
   menu.js           top bar with coins and tabs; opens a screen, starts a level
-  map-view.js       level map with best stars and locked levels
+  map-view.js       upward level map in chapters, star chests, unlock animation, big Play button
   spin-view.js      daily prize wheel (SVG); the ad spin is a stub
   rewards-view.js   7-day sign-in calendar
-  shop-view.js      booster bundles for coins; real-money items are stubs
+  countdown.js      time left until tomorrow's spin and reward
+  shop-view.js      booster bundles for coins, with how many you own; real-money items are stubs
   settings-view.js  sound, music, vibration and colour symbol switches; start over
   dom.js            element helpers, booster and coin pictures, reward wording
 src/game/           rules, no DOM
@@ -82,6 +85,7 @@ src/game/           rules, no DOM
   tips.js           "New!" tips: which to show on a level intro or the first time an event happens
   meta.js           progress between levels: coins, boosters, stars, map, shop, settings
   rewards.js        daily spin and sign-in streak (dates passed in as YYYY-MM-DD)
+  chests.js         chapters of 10 levels and their star chests
   outcome.js        after a level ends: continue for +1 heart, coins a loss keeps
   save-data.js      progress to save data and back; fills in or repairs anything broken
   game.js           game state, player actions, update loop
@@ -161,7 +165,9 @@ tests/              node:test tests for the rules and the offline file list
   - Colour symbols (on by default, Settings switch): each colour also has a shape, drawn on crates, cannons, dragon segments and the coming-next strip.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
 - **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them. A win writes back (`settleWin`), and a loss adds only its kept coins (`settleLoss`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
-- **Level map:** every level up to the furthest one can be played or replayed. The next `META.mapPreviewLevels` levels show locked. Each stop shows its best stars.
+- **Level map:** the trail climbs upward from level 1 at the bottom. Every level up to the furthest one can be played or replayed, and at least the next `META.mapPreviewLevels` levels show locked, filled out to the end of their chapter. Each stop shows its best stars. A level a win has just opened pops in with a chime. A big Play button for the furthest level stays in view.
+- **Chapters and star chests** (`src/game/chests.js`, `CHAPTERS` in `config.js`): every 10 levels are a chapter with its own name and scenery, ending on the boss. Each chapter has a star chest that fills with the best stars from its levels. At 20 of its 30 stars it opens once, for 150 coins and a booster that changes from chapter to chapter. Opened chests are saved (`openedChests`).
+- **Countdowns:** once today's spin or sign-in reward is used, the screen counts down to local midnight, when both reset.
 - **Daily spin:** one free spin per calendar day for a prize from `META.spinPrizes` (coins or a booster). "Watch an ad" is a stub that only shows a toast.
 - **Sign-in rewards:** claim once a day from `META.signInRewards`. Claiming on the next day moves along the 7 days, and after day 7 it starts again. Missing a day starts again at day 1. On opening the app, the rewards screen comes first if today's reward is unclaimed.
 - **Shop:** booster bundles for coins (`META.shop`). Real-money items (`isPurchase`) are stubs: they show "Purchases are not set up yet. Nothing was charged." and give nothing.
@@ -229,7 +235,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 2. **Teaching and clarity (done):** guided level 1, "New!" cards for each mechanic, an idle hint, blocker highlight, upcoming-colour preview, waiting-cannon look, danger warnings, bigger hearts, colour-blind symbols (on by default, decided), booster explanations.
 3. **Difficulty and economy (done):** a capped difficulty curve with breather and boss levels, a playtest bot for levels 1–30, continue for +1 heart, and a lost level keeps half the coins it earned (decided).
 4. **Feel and juice (done):** a ring where a crate launches and where its cannon lands (with a soft thud), a white ring and a coin flying to the counter on every hit (the counter swells as coins land), combo pitch, the win screen counting up its coins, the dialogs popping in, the home screen fading in and its screens sliding in, and an original music loop (F major, 8 bars, 100 bpm) with its own switch. Music stops while the app is hidden.
-5. **Map and meta:** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery.
+5. **Map and meta (done):** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery (towers, dunes and clouds either side of the game in the Home Screen app).
 6. **Housekeeping:** How to play and version in Settings, optional mid-level resume.
 
 ## Acceptance checks

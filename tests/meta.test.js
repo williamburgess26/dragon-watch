@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { useBooster } from '../src/game/boosters.js';
-import { META, RULES } from '../src/game/config.js';
+import { CHAPTERS, META, RULES } from '../src/game/config.js';
 import { createGame, update } from '../src/game/game.js';
 import { buyShopItem, createMeta, isLevelUnlocked, mapLevels, settleWin, toggleSetting } from '../src/game/meta.js';
 import { canSpin, claimSignIn, daysBetween, signInRewardDue, spinWheel } from '../src/game/rewards.js';
@@ -22,7 +22,7 @@ test('a new player starts on level 1 with the starting coins', () => {
   assert.equal(isLevelUnlocked(meta, 1), true);
   assert.equal(isLevelUnlocked(meta, 2), false);
   const levels = mapLevels(meta);
-  assert.equal(levels.length, 1 + META.mapPreviewLevels);
+  assert.equal(levels.length, CHAPTERS.size, 'the first chapter, filled out');
   assert.deepEqual(levels[0], { level: 1, stars: 0, isUnlocked: true });
 });
 

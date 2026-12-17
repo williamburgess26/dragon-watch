@@ -57,6 +57,7 @@ export const SOUNDS = {
     { wave: 'noise', frequency: 700, endFrequency: 200, duration: 0.18, volume: 0.25 },
     { wave: 'square', frequency: 110, endFrequency: 70, duration: 0.16, volume: 0.12 },
   ],
+  unlock: arpeggio([NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6], 0.09, 'triangle'),
   land: [{ wave: 'triangle', frequency: 190, endFrequency: 120, duration: 0.08, volume: 0.16 }],
   danger: [
     { wave: 'square', frequency: 740, duration: 0.09, volume: 0.12 },

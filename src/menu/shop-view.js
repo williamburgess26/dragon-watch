@@ -1,4 +1,5 @@
-// The shop: booster bundles for coins. Real-money items are stubs that never charge.
+// The shop: booster bundles for coins, each showing how many you already have.
+// Real-money items are stubs that never charge.
 
 import { BOOSTER_NAMES } from '../game/boosters.js';
 import { META } from '../game/config.js';
@@ -24,7 +25,10 @@ export function buildShopPanel({ meta, ui, feedback, refresh }) {
   const items = META.shop.map((item) =>
     element('li', { className: 'shop-item' }, [
       itemPicture(item),
-      element('span', { className: 'shop-name', text: itemName(item) }),
+      element('span', { className: 'shop-name' }, [
+        itemName(item),
+        ...(item.booster ? [element('small', { className: 'shop-owned', text: `You have ${meta.boosterStock[item.booster]}` })] : []),
+      ]),
       button(item.isPurchase ? item.price : `${item.coins} coins`, {
         className: item.isPurchase ? 'buy stub' : 'buy',
         onClick: () => {
