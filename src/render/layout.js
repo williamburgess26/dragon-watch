@@ -1,10 +1,11 @@
 // Where everything sits on screen, and what a tap at (x, y) hits.
 // 1 world unit = the canvas width in pixels.
 
-import { BOOSTERS, FIELD, GRID, SLOTS } from '../game/config.js';
+import { BOOSTERS, FIELD, GRID, ROUTE, SLOTS } from '../game/config.js';
 
-const BOARD_PADDING = 12;
+const BOARD_PADDING = 4; // pixels between the lane's crates and the screen edge
 const LAYER_LIFT = 0.2; // share of a cell each crate layer is drawn above the one below
+export const LANE_CRATE_SCALE = 0.55; // crates shrink to this share of a cell once out on the lane
 
 // Booster buttons sit in the plaza's bottom corners, two each side of the girl.
 const BOOSTER_X = [0.09, 0.22, 0.78, 0.91]; // centres, as a share of the width
@@ -18,13 +19,16 @@ export function computeLayout(width, height) {
   const slotBarHeight = SLOTS.barHeight * scale;
   const boardTop = fieldHeight + slotBarHeight;
   const boardHeight = Math.max(0, height - boardTop);
-  // Leave headroom above the top row for raised layers.
-  const pileRows = GRID.rows + (GRID.maxLayers - 1) * LAYER_LIFT;
+  // Room round the pile for the lane crates travel along, and above it for raised layers.
+  const laneEdge = LANE_CRATE_SCALE / 2;
+  const above = Math.max((GRID.maxLayers - 1) * LAYER_LIFT, ROUTE.topLaneGap + laneEdge);
+  const below = ROUTE.laneGap + laneEdge;
+  const boardCols = GRID.cols + 2 * below;
+  const boardRows = above + GRID.rows + below;
   const cell = Math.max(
     0,
-    Math.min((width - 2 * BOARD_PADDING) / GRID.cols, (boardHeight - 2 * BOARD_PADDING) / pileRows),
+    Math.min((width - 2 * BOARD_PADDING) / boardCols, (boardHeight - 2 * BOARD_PADDING) / boardRows),
   );
-  const headroom = (GRID.maxLayers - 1) * LAYER_LIFT * cell;
 
   return {
     width,
@@ -43,7 +47,7 @@ export function computeLayout(width, height) {
       cell,
       lift: LAYER_LIFT * cell,
       x: (width - cell * GRID.cols) / 2,
-      y: boardTop + (boardHeight - cell * pileRows) / 2 + headroom,
+      y: boardTop + (boardHeight - cell * boardRows) / 2 + above * cell,
     },
     boosters: Object.keys(BOOSTERS).map((kind, i) => ({
       kind,
@@ -62,6 +66,12 @@ export function toScreen(layout, point) {
 
 export function slotCenter(layout, index) {
   return { x: (layout.width * (index + 0.5)) / SLOTS.kinds.length, y: layout.slotBar.centerY };
+}
+
+/** A point in board cells ((0, 0) is the pile's top-left corner) on screen. */
+export function boardPoint(layout, [col, row]) {
+  const { x, y, cell } = layout.board;
+  return { x: x + col * cell, y: y + row * cell };
 }
 
 /** Where a crate on this layer is drawn: each layer sits a little higher than the one below. */

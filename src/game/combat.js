@@ -9,11 +9,12 @@ export function slotPosition(index) {
   return { x: (index + 0.5) / SLOTS.kinds.length, y: SLOTS.centerY };
 }
 
-export function createCannon(color) {
+/** A cannon whose crate is still on its way: it is ready after `arrivalTime` seconds. */
+export function createCannon(color, arrivalTime = 0) {
   return {
     color,
     shotsLeft: RULES.shotsPerCannon,
-    arrivalTimer: RULES.crateFlightTime, // not ready until the crate has flown up
+    arrivalTimer: arrivalTime,
     cooldown: 0,
     recoil: 0,
     emptyTimer: 0,

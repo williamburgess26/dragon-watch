@@ -6,6 +6,7 @@ import { DRAGON, GIRL, HINTS, RULES, SLOTS, STARS, levelSeed } from './config.js
 import { canLeave, findBlockingCrate, removeTopCrate, topCrate } from './board.js';
 import { useBooster } from './boosters.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
+import { crateRoute, routeTime } from './crate-route.js';
 import { createDragon, dangerAmount, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
 import { emit } from './events.js';
 import { noteActivity, updateHint } from './hints.js';
@@ -81,8 +82,10 @@ export function tapCrate(game, col, row) {
   }
 
   removeTopCrate(game.grid, crate);
-  game.slots[slotIndex].cannon = createCannon(crate.color);
-  game.flyingCrates.push({ crate, slotIndex, progress: 0 });
+  const route = crateRoute(crate, slotIndex);
+  const time = routeTime(route);
+  game.slots[slotIndex].cannon = createCannon(crate.color, time);
+  game.flyingCrates.push({ crate, slotIndex, points: route.points, time, progress: 0 });
   emit(game, 'crate-launched', { slotIndex, crate });
   return 'launched';
 }
@@ -169,7 +172,7 @@ function attackGirl(game, dragon) {
 }
 
 function updateFlyingCrates(game, dt) {
-  for (const flying of game.flyingCrates) flying.progress += dt / RULES.crateFlightTime;
+  for (const flying of game.flyingCrates) flying.progress += dt / flying.time;
   game.flyingCrates = game.flyingCrates.filter((flying) => flying.progress < 1);
 }
 

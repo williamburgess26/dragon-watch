@@ -48,11 +48,14 @@ export const SLOTS = {
   centerY: FIELD.height + 0.07, // where cannons sit, measured from the top of the field
 };
 
+// A tapped crate's trip to its slot: out along its arrow to a lane round the pile, clockwise round
+// the lane to below its slot, then up. Lane gaps and rise in cells. A trip takes minTime plus its
+// length over speed (cells per second), at most maxTime.
+export const ROUTE = { laneGap: 0.3, topLaneGap: 0.7, rise: 1.2, speed: 60, minTime: 0.3, maxTime: 0.9 };
 export const RULES = {
   shotsPerCannon: 3,
   fireInterval: 0.26, // seconds between shots from one cannon
   shotTravelTime: 0.22,
-  crateFlightTime: 0.45, // crate flying from the board to its slot
   recoilTime: 0.12,
   emptyCannonDelay: 0.25, // pause before an empty cannon clears its slot
   startingHearts: 3,

@@ -5,6 +5,7 @@ A portrait colour-match puzzle game: tap arrow crates to free them, and they bec
 - **Play:** `npm start`, then open the address it prints. Any static server works; opening the file directly doesn't, because the game uses ES modules.
 - **Test:** `npm test` (Node 20+, nothing to install).
 - **Rules, structure and code standards:** see `BRIEF.md`.
+- **Crates:** a freed crate slides out to the edge of the pile, runs clockwise round the rail to its cannon slot, and the cannon fires once it lands.
 - **Difficulty:** levels get harder, then level off. Every 10th level is a boss and every 5th a calmer breather. Losing keeps half the coins you earned, and you can carry on once for 90 coins.
 - **Map:** the levels climb upward in chapters of 10, each ending on a boss. Earn 20 stars in a chapter to open its star chest.
 - **Music:** an original tune, made in code like the sound effects, so it needs no download and works offline. Switch it off in Settings or the pause menu.

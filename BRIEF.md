@@ -75,6 +75,7 @@ src/game/           rules, no DOM
   config.js         all gameplay numbers, colours, paths, level settings
   util.js           seeded random, shuffle, lerp, easing
   board.js          crate stacks, 8 arrow directions, "is it uncovered?", "can this crate leave?", what blocks it
+  crate-route.js    a freed crate's trip: out along its arrow, clockwise round the lane, up into its slot
   level.js          builds the crate pile (always solvable)
   path.js           distance-along-a-path maths
   dragon.js         dragon and segment positions, colours still to come, how close to the girl
@@ -106,7 +107,8 @@ src/render/         drawing only
   symbols.js        a shape for each colour (colour-blind help)
   warnings.js       upcoming colours for each dragon, red glow when one is close
   panel.js          cannon bar and cannons
-  board-view.js     crate board and flying crates
+  board-view.js     crate board, the lane's rail, crates travelling to their slots
+  crate-art.js      one crate as a toy block: outline, side face, bevels, arrow
   boosters-view.js  booster buttons, prices, freeze timer ring
   hud.js            pause, speed, coins, level, progress
   effects.js        particles, rings, flying coins, shakes, blocker outline, hit flash (visual only)
@@ -124,7 +126,7 @@ tests/              node:test tests for the rules and the offline file list
 
 1. **Plaza:** the girl stands near the bottom centre, with 3 hearts above her. Four booster buttons sit in the bottom corners, two each side of her. Two serpent dragons enter from the top corners along curved paths. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
 2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (100 coins each, for that level only) and 7 is VIP: tapping it uses the +1 slot booster.
-3. **Crate pile:** a 7 × 9 grid where each cell holds a stack of up to 3 coloured crates. Each crate has one arrow, straight or diagonal. Higher layers are drawn raised; covered crates are shaded and show no arrow.
+3. **Crate pile:** a 7 × 9 grid where each cell holds a stack of up to 3 coloured crates. Each crate has one arrow, straight or diagonal. Each crate is a chunky toy block with a dark outline, a darker side face and bevelled edges. Higher layers are drawn raised; covered crates are shaded and show no arrow. A faint rail runs round the pile: the lane crates travel along.
 
 ## Core rules (already built)
 
@@ -136,7 +138,7 @@ tests/              node:test tests for the rules and the offline file list
   - Every 10th level is a **boss**: faster dragons and 6 more crates, with a Boss badge on the map and a warning on the intro.
   - The 5th of each ten is a **breather**: slower dragons and 9 fewer crates.
   - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a few late levels, which is the intended challenge.
-- **When a crate leaves:** it flies to the first free open socket and becomes a cannon with 3 shots.
+- **When a crate leaves:** it takes the first free open socket and becomes a cannon with 3 shots once it arrives. It slides along its arrow (diagonals too) until it meets the lane round the pile, always goes clockwise round the lane to the point under its socket, then rises into it (`crateRoute`). A trip takes `ROUTE.minTime` plus its length over `ROUTE.speed`, at most `ROUTE.maxTime` (0.3 to 0.9 s), and the cannon starts firing when the crate lands. Crates on the lane pass over each other.
 - **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
 - **Blocked crate:** it shakes, and the first crate in its way gets a red outline for a moment.
 - **Dragons:** each dragon is a head plus a chain of coloured segments. Only segments that are on screen can be targeted.
@@ -239,6 +241,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 4. **Feel and juice (done):** a ring where a crate launches and where its cannon lands (with a soft thud), a white ring and a coin flying to the counter on every hit (the counter swells as coins land), combo pitch, the win screen counting up its coins, the dialogs popping in, the home screen fading in and its screens sliding in, and an original music loop (F major, 8 bars, 100 bpm) with its own switch. Music stops while the app is hidden.
 5. **Map and meta (done):** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery (towers, dunes and clouds either side of the game in the Home Screen app).
 6. **Housekeeping (done):** How to play (six numbered steps) and the version in Settings, and carrying on a level after the app was closed partway through.
+7. **Crates (done):** crates are toy blocks with strong outlines and bevels (William chose these over wooden crates), and the white rim on raised crates is gone because the outline does its job. A freed crate goes out to the edge, then clockwise round a lane with a faint rail to its slot (always clockwise, decided). Far trips take longer, from 0.3 to 0.9 s (decided); the board is about 9% smaller to fit the lane, and the playtest bot still wins levels 1–30 with as many hearts left as before.
 
 ## Acceptance checks
 
