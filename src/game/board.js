@@ -45,29 +45,41 @@ function isFilled(grid, col, row, walls) {
 }
 
 /**
- * The first thing in the way of a crate sliding from the cell to the board edge, or null
- * when the way is clear: { col, row } of a filled cell. Any crate blocks, however high it
- * sits, and a diagonal crate can't squeeze between two filled cells whose corners touch.
+ * Follows a crate sliding from the cell towards the board edge. Returns { path, blocking }:
+ * the empty cells it passes through, and the filled cells that stop it (none when the way
+ * is clear). Any crate blocks, however high it sits. A diagonal crate can't squeeze between
+ * two filled cells whose corners touch, so then both of those cells block.
  */
-function findBlockingCell(grid, col, row, direction, walls) {
+export function traceSlide(grid, col, row, direction, walls = []) {
   const { dx, dy, isDiagonal } = DIRECTIONS[direction];
+  const path = [];
   for (let c = col, r = row; isInside(c + dx, r + dy); c += dx, r += dy) {
-    if (isDiagonal && isFilled(grid, c + dx, r, walls) && isFilled(grid, c, r + dy, walls)) return { col: c + dx, row: r };
-    if (isFilled(grid, c + dx, r + dy, walls)) return { col: c + dx, row: r + dy };
+    const sides = [{ col: c + dx, row: r }, { col: c, row: r + dy }];
+    if (isDiagonal && sides.every((side) => isFilled(grid, side.col, side.row, walls))) return { path, blocking: sides };
+    if (isFilled(grid, c + dx, r + dy, walls)) return { path, blocking: [{ col: c + dx, row: r + dy }] };
+    path.push({ col: c + dx, row: r + dy });
   }
-  return null;
+  return { path, blocking: [] };
 }
 
 /** True when a crate in this cell can slide to the board edge. `walls` are cells that always block. */
 export function isPathClear(grid, col, row, direction, walls = []) {
-  return findBlockingCell(grid, col, row, direction, walls) === null;
+  return traceSlide(grid, col, row, direction, walls).blocking.length === 0;
 }
 
-/** What is first in this crate's way: the top crate of a stack, or a wall (a tunnel); null when the way is clear. */
+/**
+ * Why a crate can't leave: { path, blockers }, the empty cells it would pass through and
+ * what stops it, each the top crate of a stack or a wall (a tunnel). No blockers when the way is clear.
+ */
+export function describeBlock(grid, crate, walls = []) {
+  const { path, blocking } = traceSlide(grid, crate.col, crate.row, crate.direction, walls);
+  const thingAt = ({ col, row }) => topCrate(grid, col, row) ?? walls.find((wall) => wall.col === col && wall.row === row);
+  return { path, blockers: blocking.map(thingAt) };
+}
+
+/** What is first in this crate's way (a crate or a tunnel), or null when the way is clear. */
 export function findBlockingCrate(grid, crate, walls = []) {
-  const cell = findBlockingCell(grid, crate.col, crate.row, crate.direction, walls);
-  if (!cell) return null;
-  return topCrate(grid, cell.col, cell.row) ?? walls.find((wall) => wall.col === cell.col && wall.row === cell.row);
+  return describeBlock(grid, crate, walls).blockers[0] ?? null;
 }
 
 export function canLeave(grid, crate, walls = []) {

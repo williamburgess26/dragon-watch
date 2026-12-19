@@ -1,18 +1,17 @@
 // The crate pile, its tunnels, and crates flying up to their slots, with the hint glow
 // and the outline on whatever blocks a tapped crate.
 
-import { GRID } from '../game/config.js';
 import { laneCorners } from '../game/crate-route.js';
 import { buildPath, pointAlongPath } from '../game/path.js';
 import { lerp } from '../game/util.js';
 import { LANE_CRATE_SCALE, boardPoint, cellRect, slotCenter } from './layout.js';
 import { drawCrate, shadeCoveredCrate } from './crate-art.js';
 import { drawTunnel } from './tunnel-art.js';
-import { circle, roundRect } from './shapes.js';
+import { drawBlockedLine, drawBlockedTiles, drawTiles } from './board-grid.js';
+import { roundRect } from './shapes.js';
 
 const PALETTE = {
   board: '#ebe5f6',
-  dot: '#d3cae8',
   hint: '#fff36b',
   blocker: '#ff3d5a',
   rail: '#a99bd259',
@@ -23,17 +22,13 @@ const RAIL_WIDTH = 0.08; // share of a cell
 const RAIL_ROUNDING = 0.25; // corner radius, as a share of a cell
 const HINT_PULSE_SPEED = 5; // radians per second
 
-/** look: { tunnels, shakes, blockers, slides, hintCrate, clock, showSymbols } */
+/** look: { tunnels, shakes, blockers, blockedPath, slides, hintCrate, clock, showSymbols } */
 export function drawBoard(ctx, layout, grid, look) {
-  const { top, height, cell, x: boardX, y: boardY } = layout.board;
+  const { top, height } = layout.board;
   ctx.fillStyle = PALETTE.board;
   ctx.fillRect(0, top, layout.width, height);
-
-  for (let row = 0; row <= GRID.rows; row++) {
-    for (let col = 0; col <= GRID.cols; col++) {
-      circle(ctx, boardX + col * cell, boardY + row * cell, 1.6, { fill: PALETTE.dot });
-    }
-  }
+  drawTiles(ctx, layout);
+  drawBlockedTiles(ctx, layout, look.blockedPath);
   drawRail(ctx, layout);
   for (const tunnel of look.tunnels ?? []) {
     const rect = cellRect(layout, tunnel.col, tunnel.row);
@@ -51,6 +46,7 @@ export function drawBoard(ctx, layout, grid, look) {
     }
   }
   if (look.hintCrate) drawHint(ctx, layout, look.hintCrate, look.clock);
+  drawBlockedLine(ctx, layout, look.blockedPath);
   for (const [crate, amount] of look.blockers) outlineCrate(ctx, layout, crate, PALETTE.blocker, 4, amount);
 }
 

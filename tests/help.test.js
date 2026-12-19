@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGrid, findBlockingCrate } from '../src/game/board.js';
+import { createGrid, describeBlock, findBlockingCrate } from '../src/game/board.js';
 import { createCannon } from '../src/game/combat.js';
 import { HINTS, RULES } from '../src/game/config.js';
 import { createSegment, dangerAmount, isOnScreen, segmentPosition, upcomingColors } from '../src/game/dragon.js';
@@ -48,6 +48,8 @@ test('a clear path has no blocker, and a squeeze names a side crate', () => {
   const side = stackCrate(grid, 4, 6, 'up');
   stackCrate(grid, 3, 7, 'up');
   assert.equal(findBlockingCrate(grid, diagonal), side);
+  assert.equal(describeBlock(grid, diagonal).blockers.length, 2, 'both crates pinching the corner');
+  assert.deepEqual(describeBlock(grid, diagonal).path, [], 'it cannot move at all');
 });
 
 test('tapping a blocked crate reports what blocks it', () => {
@@ -57,7 +59,8 @@ test('tapping a blocked crate reports what blocks it', () => {
   const game = stillGame(grid, [0, 0, 0]);
   tapCrate(game, 1, 4);
   const shake = game.events.find((event) => event.type === 'shake');
-  assert.equal(shake.blocker, blocker);
+  assert.deepEqual(shake.blockers, [blocker]);
+  assert.deepEqual(shake.path, [{ col: 2, row: 4 }, { col: 3, row: 4 }], 'the empty cells before the blocker');
 });
 
 test('the hint picks a free crate in the colour closest to the girl', () => {

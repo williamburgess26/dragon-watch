@@ -25,13 +25,22 @@ test('a burst, a shake or a hit flash keeps the frame loop drawing until it fade
   }
 });
 
-test('tapping a blocked crate outlines what blocks it, then the outline fades', () => {
-  const blocker = {};
+test('tapping a blocked crate outlines what blocks it and shows its path, then both fade', () => {
+  const blockers = [{}, {}];
+  const path = [{ col: 2, row: 3 }];
   const effects = createEffects();
-  applyEvent(effects, { type: 'shake', crate: {}, blocker });
-  assert.equal(effects.blockers.get(blocker), 1);
+  applyEvent(effects, { type: 'shake', crate: {}, path, blockers });
+  assert.equal(effects.blockers.size, 2, 'both crates of a corner squeeze');
+  assert.equal(effects.blockedPath.path, path);
   for (let i = 0; i < 120; i++) updateEffects(effects, 1 / 60);
   assert.equal(effects.blockers.size, 0);
+  assert.equal(effects.blockedPath, null);
+});
+
+test('a shake with nothing in the way (slots full) shows no path', () => {
+  const effects = createEffects();
+  applyEvent(effects, { type: 'shake', crate: {} });
+  assert.equal(effects.blockedPath, null);
 });
 
 test('a hit sends a coin up to the counter, which swells when it lands', () => {

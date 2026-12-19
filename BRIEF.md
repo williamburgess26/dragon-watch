@@ -119,6 +119,7 @@ src/render/         drawing only
   panel.js          cannon bar and sockets
   cannon-art.js     one cannon: carriage, wheels, aiming barrel, recoil, muzzle flash, cannonballs left
   board-view.js     crate board, the lane's rail, crates travelling to their slots
+  board-grid.js     the tile in each cell, and the red path after a blocked tap
   crate-art.js      one crate as a toy block: outline, side face, bevels, arrow, shots badge
   tunnel-art.js     a tunnel: dark block, opening on its mouth side with the next crate's colour, count badge
   boosters-view.js  booster buttons, prices, freeze timer ring
@@ -143,7 +144,7 @@ tests/              node:test tests for the rules and the offline file list
 ## Core rules (already built)
 
 - **Tap a crate:** a tap always picks the top crate of a stack. It leaves only if its arrow line to the board edge is clear. Otherwise it shakes.
-- **Blocking (decided):** any crate in the line blocks, however high either crate sits; nothing flies over. A diagonal crate also can't squeeze between two filled cells whose corners touch (`findBlockingCell`). Tunnels block like walls. The blocker gets a red outline.
+- **Blocking (decided):** any crate in the line blocks, however high either crate sits; nothing flies over. A diagonal crate also can't squeeze between two filled cells whose corners touch (`traceSlide`). Tunnels block like walls. Every cell has a soft tile, so rows and diagonals are easy to follow. A blocked tap shows why (decided): the empty cells the crate would cross glow red, a red line runs to where it is stopped with a bar across the end, and whatever stops it gets a red outline (both crates of a corner squeeze). It all fades in under a second.
 - **Stacks:** at most 2 high. Only the top crate can be tapped; the one under it is shaded but its colour shows (no hidden crates, decided).
 - **Tunnels:** a tunnel sits in its own cell with a mouth on one straight side and holds 3–6 crates. Whenever the cell at its mouth is empty, its next crate slides out there at once (`pushFromTunnels`, also straight after a tap so nothing slips past). It shows the next crate's colour in its opening and how many are left, and is gone when empty. Its crates never point back into it.
 - **Board kinds by level (decided, `BOARDS` in `config.js`, `boardKind` in `pile.js`):** levels 1–10 are flat (one layer). From level 11 about a third are stacked; from level 21 about a third have 1–2 tunnels; the rest stay flat, the most common kind. Bosses from level 30 mix stacks and tunnels. Stacking and diagonal arrows grow a little each level (`PILE`). New tips explain stacks and tunnels on the first level that has them.
@@ -268,6 +269,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 11. **Loading and home screens (done):** a 2-second loading screen you can tap to skip, with our own dragon and princess dressed for the beach; a home screen with only the current level; the map moved behind a small Past levels button (decided).
 12. **No ice storms (done):** removed for good (decided); jams stay as the one random event, now every 28–44 s, and two dragons each move at 80% speed so two-dragon levels stay fair without the freezes that used to slow them.
 13. **Crate rework (done):** any crate in the way blocks (no flying over, no corner squeezes), flat boards to start, stacks of 2 from level 11 and tunnels from level 21 on about a third of levels each, segment colours dealt in the order crates come free. Tested in `tests/board.test.js` and `tests/tunnels.test.js`.
+14. **Clearer blocking (done):** grid tiles in place of corner dots, and a red path and outline after a blocked tap (`board-grid.js`, `describeBlock`). Tested in `tests/help.test.js` and `tests/effects.test.js`.
 
 ## Acceptance checks
 

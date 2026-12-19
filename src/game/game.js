@@ -3,7 +3,7 @@
 // The UI calls the actions and `update`, then reads `game.events` (see events.js).
 
 import { DRAGON, HINTS, PLAZA, RULES, SLOTS, STARS, levelSeed } from './config.js';
-import { canLeave, findBlockingCrate, pushFromTunnels, removeTopCrate, topCrate, withoutEmptyTunnels } from './board.js';
+import { canLeave, describeBlock, pushFromTunnels, removeTopCrate, topCrate, withoutEmptyTunnels } from './board.js';
 import { useBooster } from './boosters.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
 import { crateRoute, routeTime } from './crate-route.js';
@@ -73,7 +73,7 @@ export function tapCrate(game, col, row) {
   noteActivity(game);
 
   if (!canLeave(game.grid, crate, game.tunnels)) {
-    emit(game, 'shake', { crate, blocker: findBlockingCrate(game.grid, crate, game.tunnels) });
+    emit(game, 'shake', { crate, ...describeBlock(game.grid, crate, game.tunnels) });
     return 'blocked';
   }
 

@@ -31,6 +31,7 @@ export function createEffects() {
     coins: [], // { x, y } where the coin set off; progress 0 -> 1 towards the counter
     shakes: new Map(),
     blockers: new Map(),
+    blockedPath: null, // { crate, path, amount } after a blocked tap; amount 1 -> 0
     slides: new Map(), // crate -> { from, amount } while it slides out of a tunnel; amount 1 -> 0
     coinPulse: 0,
     flash: 0,
@@ -42,7 +43,7 @@ export function applyEvent(effects, event) {
   const { type } = event;
   if (type === 'burst') spawnBurst(effects, event.x, event.y, COLORS[event.color].fill, 10);
   if (type === 'shake') effects.shakes.set(event.crate, 1);
-  if (type === 'shake' && event.blocker) effects.blockers.set(event.blocker, 1);
+  if (type === 'shake') showBlock(effects, event);
   if (type === 'crate-launched') effects.rings.push({ crate: event.crate, color: COLORS[event.crate.color].fill, life: 1 });
   if (type === 'shot') fireCannon(effects, event);
   if (type === 'cannon-ready') effects.aims.delete(event.slotIndex);
@@ -65,7 +66,7 @@ export function hasActiveEffects(effects) {
   const { particles, smoke, rings, coins, shakes, blockers, slides, coinPulse, flash } = effects;
   const lists = particles.length + smoke.length + rings.length + coins.length + shakes.size + blockers.size + slides.size;
   const isTurning = [...effects.aims.values()].some((aim) => Math.abs(aim.target - aim.angle) > 0.01);
-  if (isTurning || effects.speech) return true;
+  if (isTurning || effects.speech || effects.blockedPath) return true;
   return lists > 0 || coinPulse > 0 || flash > 0;
 }
 
@@ -89,6 +90,8 @@ export function updateEffects(effects, dt) {
 
   fadeAll(effects.shakes, dt / SHAKE_TIME);
   fadeAll(effects.blockers, dt / BLOCKER_TIME);
+  if (effects.blockedPath) effects.blockedPath.amount -= dt / BLOCKER_TIME;
+  if (effects.blockedPath?.amount <= 0) effects.blockedPath = null;
   for (const [crate, slide] of effects.slides) {
     slide.amount -= dt / SLIDE_TIME;
     if (slide.amount <= 0) effects.slides.delete(crate);
@@ -97,6 +100,12 @@ export function updateEffects(effects, dt) {
   effects.flash = Math.max(0, effects.flash - dt / FLASH_TIME);
   if (effects.speech) effects.speech.time -= dt;
   if (effects.speech?.time <= 0) effects.speech = null;
+}
+
+/** After a blocked tap: outline whatever stops the crate, and show the way it would have gone. */
+function showBlock(effects, { crate, path, blockers = [] }) {
+  for (const blocker of blockers) effects.blockers.set(blocker, 1);
+  effects.blockedPath = blockers.length > 0 ? { crate, path, amount: 1 } : null;
 }
 
 /** Counts each amount in the map down by step, dropping it at zero. */
