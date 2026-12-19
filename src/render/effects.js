@@ -1,6 +1,6 @@
 // Visual-only effects driven by game events: particle bursts, rings when a crate launches,
 // lands or a shot hits, cannon aim, muzzle smoke and sparks, coins flying up to the counter, crate shakes, the outline on
-// whatever blocks a tapped crate, and the hit flash. Nothing here affects the rules.
+// whatever blocks a tapped crate, crates sliding out of tunnels, and the hit flash. Nothing here affects the rules.
 
 import { COLORS } from '../game/config.js';
 import { hitCry } from '../game/speech.js';
@@ -20,6 +20,7 @@ const MUZZLE_REACH = 0.055; // world units from a slot's centre to its muzzle
 const AIM_SPEED = 18; // how quickly a barrel swings round to a new target
 const STRAIGHT_UP = -Math.PI / 2;
 const SPEECH_TIME = 2.4; // seconds a cry stays in the princess's speech bubble
+const SLIDE_TIME = 0.22; // seconds a crate takes to slide out of its tunnel
 
 export function createEffects() {
   return {
@@ -30,6 +31,7 @@ export function createEffects() {
     coins: [], // { x, y } where the coin set off; progress 0 -> 1 towards the counter
     shakes: new Map(),
     blockers: new Map(),
+    slides: new Map(), // crate -> { from, amount } while it slides out of a tunnel; amount 1 -> 0
     coinPulse: 0,
     flash: 0,
     speech: null, // { text, time } in her bubble, time counting down in seconds
@@ -49,6 +51,7 @@ export function applyEvent(effects, event) {
     effects.rings.push({ x: event.x, y: event.y, color: '#ffffff', life: 1 });
     effects.coins.push({ x: event.x, y: event.y, progress: 0 });
   }
+  if (type === 'tunnel-push') effects.slides.set(event.crate, { from: event.from, amount: 1 });
   if (type === 'say') effects.speech = { text: event.text, time: SPEECH_TIME };
   if (type === 'girl-hit') {
     effects.speech = { text: hitCry(event.hearts, event.level), time: SPEECH_TIME };
@@ -59,8 +62,8 @@ export function applyEvent(effects, event) {
 
 /** True while anything is still fading or moving, so the frame loop must keep drawing. */
 export function hasActiveEffects(effects) {
-  const { particles, smoke, rings, coins, shakes, blockers, coinPulse, flash } = effects;
-  const lists = particles.length + smoke.length + rings.length + coins.length + shakes.size + blockers.size;
+  const { particles, smoke, rings, coins, shakes, blockers, slides, coinPulse, flash } = effects;
+  const lists = particles.length + smoke.length + rings.length + coins.length + shakes.size + blockers.size + slides.size;
   const isTurning = [...effects.aims.values()].some((aim) => Math.abs(aim.target - aim.angle) > 0.01);
   if (isTurning || effects.speech) return true;
   return lists > 0 || coinPulse > 0 || flash > 0;
@@ -86,6 +89,10 @@ export function updateEffects(effects, dt) {
 
   fadeAll(effects.shakes, dt / SHAKE_TIME);
   fadeAll(effects.blockers, dt / BLOCKER_TIME);
+  for (const [crate, slide] of effects.slides) {
+    slide.amount -= dt / SLIDE_TIME;
+    if (slide.amount <= 0) effects.slides.delete(crate);
+  }
   effects.coinPulse = Math.max(0, effects.coinPulse - dt / COIN_PULSE_TIME);
   effects.flash = Math.max(0, effects.flash - dt / FLASH_TIME);
   if (effects.speech) effects.speech.time -= dt;

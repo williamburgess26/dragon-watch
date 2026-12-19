@@ -50,8 +50,9 @@ export function createRenderer(canvas) {
 
     drawBoosters(ctx, layout, game);
     drawCannonBar(ctx, layout, game.slots, { showSymbols, aims: effects.aims });
-    const { shakes, blockers } = effects;
-    drawBoard(ctx, layout, game.grid, { shakes, blockers, hintCrate: game.hintCrate, clock, showSymbols });
+    const { shakes, blockers, slides } = effects;
+    const { tunnels, hintCrate } = game;
+    drawBoard(ctx, layout, game.grid, { tunnels, shakes, blockers, slides, hintCrate, clock, showSymbols });
     drawShots(game.shots);
     drawFlyingCrates(ctx, layout, game.flyingCrates, showSymbols);
     drawSmoke(ctx, layout, effects.smoke);

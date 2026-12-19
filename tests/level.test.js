@@ -44,12 +44,12 @@ test('stacks stay within the level layer count and never float', () => {
   }
 });
 
-test('levels build a pile with diagonal arrows', () => {
+test('levels build a pile with diagonal arrows, flat before stacks begin', () => {
   for (let level = 1; level <= 10; level++) {
     const crates = allCrates(createLevel(level, createRandom(level)).grid);
     assert.ok(
-      crates.some((crate) => crate.layer > 0),
-      `level ${level} has stacked crates`,
+      crates.every((crate) => crate.layer === 0),
+      `level ${level} is flat`,
     );
     assert.ok(
       crates.some((crate) => DIRECTIONS[crate.direction].isDiagonal),

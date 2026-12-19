@@ -1,75 +1,29 @@
-// Level generation: the crate pile and the colours of each dragon's segments.
+// Level generation: the crate pile (see pile.js) and the colours of each dragon's segments.
 
-import { CRATE_SHOTS, GRID, levelSettings } from './config.js';
-import { DIRECTIONS, createGrid, isPathClear } from './board.js';
+import { BOARDS, CRATE_SHOTS, levelSettings } from './config.js';
+import { clearingWaves, pushFromTunnels } from './board.js';
+import { boardKind, buildPile } from './pile.js';
 import { randomInt, shuffle } from './util.js';
 
 /**
- * Builds a level: the crate pile plus the colours of each dragon's segments.
- *
- * Crates are placed one at a time, either on an empty cell or on top of a stack,
- * and only where their arrow path is clear of the crates already placed. Removing
- * them in reverse order puts the board back exactly as it was when each crate
- * went down, so every crate can leave in turn and every level can be cleared.
+ * Builds a level: the board kind and its pile, plus the colours of each dragon's segments.
+ * Shots always add up to segments, so every level can be won.
  */
 export function createLevel(level, random = Math.random, dragonCount = 2) {
-  const settings = levelSettings(level);
-  const grid = createGrid();
-  const crates = placeCrates(grid, settings.crateCount, settings, random);
+  const settings = pileSettings(levelSettings(level), level);
+  const { grid, tunnels, crates } = buildPile(settings, random);
   assignColors(crates, settings.colorCount, random);
   assignShots(crates, level, random);
-  return { settings, grid, crates, dragonColors: dealSegments(crates, random, dragonCount) };
+  const order = freeingOrder(grid, tunnels, random);
+  pushFromTunnels(grid, tunnels);
+  return { settings, grid, tunnels, crates, dragonColors: dealSegments(order, dragonCount) };
 }
 
-/**
- * Places up to `count` crates (colour 0) on the grid so they can always be cleared.
- * Also used by the shuffle booster to rebuild the remaining crates.
- */
-export function placeCrates(grid, count, settings, random) {
-  const crates = [];
-  while (crates.length < count) {
-    const wantsStack = random() < settings.stackShare;
-    const crate =
-      placeOneCrate(grid, { onStack: wantsStack, settings, random }) ??
-      placeOneCrate(grid, { onStack: !wantsStack, settings, random });
-    if (!crate) break;
-    crates.push(crate);
-  }
-  return crates;
-}
-
-function placeOneCrate(grid, { onStack, settings, random }) {
-  for (const { col, row } of candidateCells(grid, onStack, settings.layerCount, random)) {
-    const layer = grid[row][col].length;
-    const openDirections = Object.keys(DIRECTIONS).filter((direction) =>
-      isPathClear(grid, col, row, direction, layer),
-    );
-    if (openDirections.length === 0) continue;
-    const crate = { col, row, layer, direction: pickDirection(openDirections, settings, random), color: 0, shots: 0 };
-    grid[row][col].push(crate);
-    return crate;
-  }
-  return null;
-}
-
-/** Empty cells, or stacks with room for another layer, in random order. */
-function candidateCells(grid, onStack, layerCount, random) {
-  const cells = [];
-  for (let row = 0; row < GRID.rows; row++) {
-    for (let col = 0; col < GRID.cols; col++) {
-      const height = grid[row][col].length;
-      if (onStack ? height > 0 && height < layerCount : height === 0) cells.push({ col, row });
-    }
-  }
-  return shuffle(cells, random);
-}
-
-function pickDirection(openDirections, settings, random) {
-  const diagonal = openDirections.filter((direction) => DIRECTIONS[direction].isDiagonal);
-  const straight = openDirections.filter((direction) => !DIRECTIONS[direction].isDiagonal);
-  const useDiagonal = diagonal.length > 0 && (straight.length === 0 || random() < settings.diagonalShare);
-  const choices = useDiagonal ? diagonal : straight;
-  return choices[randomInt(choices.length, random)];
+/** The level's settings with its board kind: two layers on stacked boards, one otherwise. */
+function pileSettings(settings, level) {
+  const board = boardKind(level, settings.kind);
+  const hasStacks = board === 'stacked' || board === 'mixed';
+  return { ...settings, board, layerCount: hasStacks ? 2 : 1, stackShare: hasStacks ? settings.stackShare : 0 };
 }
 
 /** Spreads colours evenly across crates, in random order. */
@@ -91,10 +45,20 @@ function assignShots(crates, level, random) {
   }
 }
 
-/** Each crate adds one run of segments in its colour, one per shot, so total shots always equal total segments. */
-function dealSegments(crates, random, dragonCount) {
+/**
+ * The crates roughly in the order they come free: by clearing wave, give or take
+ * BOARDS.orderSpread waves, so the dragon's front colours are mostly in reach early.
+ */
+function freeingOrder(grid, tunnels, random) {
+  const { waves } = clearingWaves(grid, tunnels);
+  const keyed = waves.flatMap((wave, index) => wave.map((crate) => ({ crate, key: index + random() * BOARDS.orderSpread })));
+  return keyed.sort((a, b) => a.key - b.key).map(({ crate }) => crate);
+}
+
+/** Each crate, in order, adds one run of segments in its colour, one per shot, so total shots always equal total segments. */
+function dealSegments(crates, dragonCount) {
   const dragons = Array.from({ length: dragonCount }, () => []);
-  shuffle([...crates], random).forEach((crate, i) => {
+  crates.forEach((crate, i) => {
     for (let s = 0; s < crate.shots; s++) dragons[i % dragonCount].push(crate.color);
   });
   return dragons;

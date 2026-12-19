@@ -10,7 +10,7 @@ export function findHintCrate(game) {
   const hasFreeSlot = game.slots.some((slot) => isFreeSlot(slot));
   if (!hasFreeSlot) return null;
 
-  const movable = allCrates(game.grid).filter((crate) => isUncovered(game.grid, crate) && canLeave(game.grid, crate));
+  const movable = allCrates(game.grid).filter((crate) => isUncovered(game.grid, crate) && canLeave(game.grid, crate, game.tunnels));
   for (const { color, visible } of neededColors(game)) {
     const crate = bestFit(movable.filter((candidate) => candidate.color === color), visible);
     if (crate) return crate;

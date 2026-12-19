@@ -4,13 +4,16 @@
 // Game logic uses "world units": the plaza (field) is 1 unit wide. The renderer
 // scales world units to pixels, so logic never deals with screen sizes.
 
-export const GRID = { cols: 7, rows: 9, maxLayers: 3 };
+export const GRID = { cols: 7, rows: 9, maxLayers: 2 };
 
-// How the crate pile grows with the level: more layers, more stacking, more diagonal arrows.
+// Kinds of crate board (decided): flat (one layer) to start; from stacksFrom a third are
+// stacked two high; from tunnelsFrom a third have tunnels; late bosses mix both.
+export const BOARDS = { stacksFrom: 11, tunnelsFrom: 21, stackedChance: 1 / 3, tunnelChance: 1 / 3, tunnelCounts: [1, 2], tunnelSizes: [3, 6], attempts: 40, orderSpread: 3 };
+// orderSpread: segments come roughly in the order their crates come free, give or take this many waves (see level.js).
+
+// How the pile grows with the level: more stacking (on stacked boards) and more diagonals.
 export const PILE = {
-  startLayers: 2, // layers on level 1
-  levelsPerExtraLayer: 3, // a new layer every 3 levels, up to GRID.maxLayers
-  startStackShare: 0.3, // share of crates placed on top of another crate on level 1
+  startStackShare: 0.3, // share of crates placed on top of another crate, on stacked boards
   stackShareStep: 0.02, // added per level
   maxStackShare: 0.5,
   startDiagonalShare: 0.2, // chance a crate gets a diagonal arrow when one is open
@@ -66,7 +69,7 @@ export const RULES = {
 // Boosters, bought with coins during a level. Listed in the order their buttons appear.
 export const BOOSTERS = {
   extraSlot: { cost: 80 }, // the VIP socket works as a cannon slot for the rest of the level
-  shuffle: { cost: 40, attempts: 5 }, // rebuild tries before giving up (and not charging)
+  shuffle: { cost: 40, attempts: 20 }, // new-layout tries; a packed board swaps colours in place instead
   freeze: { cost: 60, duration: 6 }, // seconds the dragons stand still
   clearColor: { cost: 120 }, // removes one colour's crates and their segments
 };
@@ -189,7 +192,6 @@ export function levelSettings(level) {
     crateCount: crates + extraCrates,
     colorCount: Math.min(3 + Math.ceil(level / 2), COLORS.length),
     dragonSpeed: speed * speedFactor,
-    layerCount: Math.min(PILE.startLayers + Math.floor(levelsDone / PILE.levelsPerExtraLayer), GRID.maxLayers),
     stackShare: Math.min(PILE.startStackShare + levelsDone * PILE.stackShareStep, PILE.maxStackShare),
     diagonalShare: Math.min(PILE.startDiagonalShare + levelsDone * PILE.diagonalShareStep, PILE.maxDiagonalShare),
   };

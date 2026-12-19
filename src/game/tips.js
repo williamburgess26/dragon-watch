@@ -1,23 +1,18 @@
 // "New!" tips that explain a mechanic the first time it matters. Each is shown once
 // per player: on a level's intro card, or when its event first happens mid-level.
 
-import { PLAZA } from './config.js';
+import { BOARDS, PLAZA, levelKind } from './config.js';
+import { boardKind } from './pile.js';
 
 /** The guided first level counts as a tip too, so it only runs once. */
 export const TUTORIAL_TIP = 'basics';
 
 export const TIPS = [
   {
-    id: 'stacks',
+    id: 'arrows',
     fromLevel: 2,
-    title: 'Stacked crates',
-    text: 'Only the top crate of a stack can move. A raised crate slides over lower stacks.',
-  },
-  {
-    id: 'diagonals',
-    fromLevel: 3,
-    title: 'Diagonal arrows',
-    text: 'Some crates slide diagonally. Check the whole diagonal line is clear first.',
+    title: 'Clear the way',
+    text: 'A crate slides the way its arrow points, and any crate in that line blocks it. A diagonal crate can\'t squeeze between two crates whose corners touch.',
   },
   {
     id: 'boosters',
@@ -30,6 +25,20 @@ export const TIPS = [
     fromLevel: PLAZA.twoDragonsFrom,
     title: 'Two dragons',
     text: 'From here on, some levels send two dragons, one from each side. Keep an eye on both coming-next strips.',
+  },
+  {
+    id: 'stacked',
+    fromLevel: BOARDS.stacksFrom,
+    boards: ['stacked', 'mixed'],
+    title: 'Stacked crates',
+    text: 'Some crates sit two high. Only the top one can move; the one under it is free once it goes.',
+  },
+  {
+    id: 'tunnels',
+    fromLevel: BOARDS.tunnelsFrom,
+    boards: ['tunnels', 'mixed'],
+    title: 'Tunnels',
+    text: 'A tunnel holds more crates. Each time the space at its mouth is clear, the next one slides out. The number says how many are left.',
   },
   {
     id: 'slots-full',
@@ -45,9 +54,14 @@ export const TIPS = [
   },
 ];
 
-/** The first unseen tip for this level's intro, or null. One at a time, so nobody gets a wall of text. */
+/**
+ * The first unseen tip for this level's intro, or null. One at a time, so nobody gets a wall
+ * of text. A tip about a kind of board waits for a level with that board.
+ */
 export function levelTip(level, seenTips) {
-  return TIPS.find((tip) => tip.fromLevel && tip.fromLevel <= level && !seenTips.includes(tip.id)) ?? null;
+  const board = boardKind(level, levelKind(level));
+  const fits = (tip) => tip.fromLevel <= level && (!tip.boards || tip.boards.includes(board));
+  return TIPS.find((tip) => tip.fromLevel && fits(tip) && !seenTips.includes(tip.id)) ?? null;
 }
 
 export function isKnownTip(id) {

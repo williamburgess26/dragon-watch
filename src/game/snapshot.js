@@ -28,6 +28,7 @@ export function restoreGame(data) {
   return {
     ...data,
     dragons: data.dragons.map((dragon, index) => ({ ...dragon, path: buildPath(data.plaza.paths[index]) })),
+    tunnels: data.tunnels ?? [], // saves from before tunnels have none
     shots: [],
     flyingCrates: [],
     events: [],
@@ -52,6 +53,7 @@ function isUsableSnapshot(data) {
     data.slots.length === SLOTS.kinds.length &&
     Array.isArray(data.grid) &&
     data.grid.length === GRID.rows &&
-    data.grid.flat(2).every((crate) => Number.isInteger(crate?.shots) && crate.shots >= 1)
+    data.grid.flat(2).every((crate) => Number.isInteger(crate?.shots) && crate.shots >= 1) &&
+    (data.tunnels === undefined || (Array.isArray(data.tunnels) && data.tunnels.every((tunnel) => Array.isArray(tunnel?.crates))))
   );
 }

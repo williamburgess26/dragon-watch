@@ -40,14 +40,14 @@ test('a blocked crate names the first crate in its way', () => {
   assert.equal(findBlockingCrate(grid, crate), blocker);
 });
 
-test('a clear path, or only lower stacks under a raised crate, has no blocker', () => {
+test('a clear path has no blocker, and a squeeze names a side crate', () => {
   const grid = createGrid();
   const crate = stackCrate(grid, 1, 4, 'right');
   assert.equal(findBlockingCrate(grid, crate), null);
-  stackCrate(grid, 1, 4, 'right'); // now the raised crate on top
-  const raised = grid[4][1][1];
-  stackCrate(grid, 4, 4, 'up');
-  assert.equal(findBlockingCrate(grid, raised), null);
+  const diagonal = stackCrate(grid, 3, 6, 'down-right');
+  const side = stackCrate(grid, 4, 6, 'up');
+  stackCrate(grid, 3, 7, 'up');
+  assert.equal(findBlockingCrate(grid, diagonal), side);
 });
 
 test('tapping a blocked crate reports what blocks it', () => {

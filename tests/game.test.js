@@ -60,7 +60,8 @@ test('a cannon only destroys segments of its own colour', () => {
 
 test('freeing a crate, each shot and each hit are reported for sounds', () => {
   const game = newGame();
-  const free = crates(game).find((crate) => canLeave(game.grid, crate));
+  const leading = new Set(game.dragons.flatMap((dragon) => dragon.segments.slice(0, 6).map((segment) => segment.color)));
+  const free = crates(game).find((crate) => canLeave(game.grid, crate) && leading.has(crate.color));
   tapCrate(game, free.col, free.row);
   run(game, 20);
   const count = (type) => game.events.filter((event) => event.type === type).length;

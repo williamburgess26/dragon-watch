@@ -12,7 +12,7 @@ function saveAndLoad(game) {
 
 test('a level saved mid-play with shots in flight loads and can still be won', () => {
   const game = createGame(3, RULES.startingCoins);
-  playGame(game, { stopWhen: (current) => current.destroyedSegments > 10 && current.shots.length > 1 });
+  playGame(game, { stopWhen: (current) => current.destroyedSegments > 10 && current.shots.length > 0 });
   assert.equal(game.status, 'playing');
   const loaded = saveAndLoad(game);
   assert.equal(loaded.hearts, game.hearts);

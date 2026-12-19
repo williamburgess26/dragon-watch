@@ -76,9 +76,10 @@ src/menu/           home screens (HTML), shown between levels
 src/game/           rules, no DOM
   config.js         all gameplay numbers, colours, paths, level settings
   util.js           seeded random, shuffle, lerp, easing
-  board.js          crate stacks, 8 arrow directions, "is it uncovered?", "can this crate leave?", what blocks it
+  board.js          crate stacks, tunnels, 8 arrow directions, "can this crate leave?", what blocks it, clearing waves
+  pile.js           the board kind for each level (flat, stacked, tunnels, mixed) and placing crates and tunnels
   crate-route.js    a freed crate's trip: out along its arrow, clockwise round the lane, up into its slot
-  level.js          builds the crate pile (always solvable)
+  level.js          builds a level: the pile, colours, shots and the dragons' segments
   path.js           distance-along-a-path maths, smooth curves through waypoints
   plaza.js          each level's plaza: girl spot, sand or grass, track shown or not, one or two dragon paths
   dragon.js         dragon and segment positions, the gaps hits leave closing, colours still to come, how close to the girl
@@ -119,9 +120,10 @@ src/render/         drawing only
   cannon-art.js     one cannon: carriage, wheels, aiming barrel, recoil, muzzle flash, cannonballs left
   board-view.js     crate board, the lane's rail, crates travelling to their slots
   crate-art.js      one crate as a toy block: outline, side face, bevels, arrow, shots badge
+  tunnel-art.js     a tunnel: dark block, opening on its mouth side with the next crate's colour, count badge
   boosters-view.js  booster buttons, prices, freeze timer ring
   hud.js            pause, speed, coins, level, progress
-  effects.js        particles, rings, flying coins, shakes, blocker outline, hit flash, cannon aim, muzzle smoke, the princess's cries (visual only)
+  effects.js        particles, rings, flying coins, shakes, blocker outline, crates sliding out of tunnels, hit flash, cannon aim, muzzle smoke, the princess's cries (visual only)
   juice.js          draws particles, rings and coins flying up to the counter
   renderer.js       draws a full frame
 tests/              node:test tests for the rules and the offline file list
@@ -136,14 +138,15 @@ tests/              node:test tests for the rules and the offline file list
 
 1. **Plaza:** the girl stands with 3 hearts above her. Four booster buttons sit in the bottom corners. Each level has its own plaza (`createPlaza`, picked from the level number, so replays match): the girl at one of four spots (`GIRL_SPOTS`: bottom, middle, left, right), sand or grass, a faint worn track along the dragons' paths on about half the levels, and the dragons' paths. Levels 1–10 have one dragon; level 11 and every boss have two, breathers one, and other levels either. Two dragons come in from opposite sides. A path is one of six shapes (`PATH_SHAPES`: corner sweep, zigzag, big loop, side entry, spiral, top dive), mirrored for the right, smoothed into curves, and ends just short of the girl. Only fair paths are used (`isFairPath`): they start off-screen, are at least `PLAZA.minPathLength` long so plenty of the dragon shows at once, stay inside the plaza and clear of the booster buttons, and keep away from the girl until the final approach. On a short path the head starts far enough back (`DRAGON.minHeadStart`). Level 1 keeps the first plaza: sand, girl at the bottom, one dragon on the corner sweep. Each dragon's coming-next strip sits on the side it enters from. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
 2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (100 coins each, for that level only) and 7 is VIP: tapping it uses the +1 slot booster.
-3. **Crate pile:** a 7 × 9 grid where each cell holds a stack of up to 3 coloured crates. Each crate has one arrow, straight or diagonal. Each crate is a chunky toy block with a dark outline, a darker side face and bevelled edges. Higher layers are drawn raised; covered crates are shaded and show no arrow. A faint rail runs round the pile: the lane crates travel along.
+3. **Crate pile:** a 7 × 9 grid where each cell holds a stack of up to 2 coloured crates, or a tunnel. Each crate has one arrow, straight or diagonal. Each crate is a chunky toy block with a dark outline, a darker side face and bevelled edges. Higher layers are drawn raised; covered crates are shaded and show no arrow. A faint rail runs round the pile: the lane crates travel along.
 
 ## Core rules (already built)
 
 - **Tap a crate:** a tap always picks the top crate of a stack. It leaves only if its arrow line to the board edge is clear. Otherwise it shakes.
-- **Layers:** a crate is tappable only once nothing sits on it. A crate slides at its own height: it passes over stacks lower than its layer and is stopped by any stack that reaches its layer.
-- **Diagonal arrows:** a diagonal crate checks only the cells on its diagonal.
-- **Pile by level:** 2 layers from level 1, a third from level 4. Stacking and diagonal arrows grow a little each level (`PILE` and `levelSettings` in `config.js`).
+- **Blocking (decided):** any crate in the line blocks, however high either crate sits; nothing flies over. A diagonal crate also can't squeeze between two filled cells whose corners touch (`findBlockingCell`). Tunnels block like walls. The blocker gets a red outline.
+- **Stacks:** at most 2 high. Only the top crate can be tapped; the one under it is shaded but its colour shows (no hidden crates, decided).
+- **Tunnels:** a tunnel sits in its own cell with a mouth on one straight side and holds 3–6 crates. Whenever the cell at its mouth is empty, its next crate slides out there at once (`pushFromTunnels`, also straight after a tap so nothing slips past). It shows the next crate's colour in its opening and how many are left, and is gone when empty. Its crates never point back into it.
+- **Board kinds by level (decided, `BOARDS` in `config.js`, `boardKind` in `pile.js`):** levels 1–10 are flat (one layer). From level 11 about a third are stacked; from level 21 about a third have 1–2 tunnels; the rest stay flat, the most common kind. Bosses from level 30 mix stacks and tunnels. Stacking and diagonal arrows grow a little each level (`PILE`). New tips explain stacks and tunnels on the first level that has them.
 - **Difficulty curve (`DIFFICULTY` in `config.js`):** dragon speed and crate count rise each level, then level off (speed by about level 14, crates by level 8), so late levels stay fair.
   - Every 10th level is a **boss**: faster dragons and 6 more crates, with a Boss badge on the map and a warning on the intro.
   - The 5th of each ten is a **breather**: slower dragons and 9 fewer crates.
@@ -178,7 +181,7 @@ tests/              node:test tests for the rules and the offline file list
   - Coming next: a strip by each dragon's side of the screen shows the colours of its next `HINTS.upcomingCount` segments still off-screen.
   - Idle hint: after `HINTS.idleDelay` seconds without a move, a crate glows. It's one that can leave now, into a free socket, in the colour closest to the girl that loaded cannons don't already cover (`findHintCrate`). Any tap hides it. No hint when there's no such crate.
   - Guided level 1: until the first win, level 1's intro lists the three steps and the hint comes after `HINTS.tutorialDelay` seconds.
-  - "New!" tips (`src/game/tips.js`): stacks on level 2, diagonals on level 3 and boosters on level 4, one per intro. The first full cannon bar or jammed cannon pauses for a short tip. Each tip shows once, and seen tips are saved (`seenTips`). Saves from before tips skip the guided level if past level 1.
+  - "New!" tips (`src/game/tips.js`): blocking on level 2, boosters on level 4, two dragons on level 11, stacks on the first stacked level and tunnels on the first tunnel level, one per intro. The first full cannon bar or jammed cannon pauses for a short tip. Each tip shows once, and seen tips are saved (`seenTips`). Saves from before tips skip the guided level if past level 1.
   - Colour symbols (on by default, Settings switch): each colour also has a shape, drawn on crates, cannons, dragon segments and the coming-next strip.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
 - **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them. A win writes back (`settleWin`), and a loss adds only its kept coins (`settleLoss`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
@@ -193,7 +196,8 @@ tests/              node:test tests for the rules and the offline file list
 - **Sound, music and vibration:** all start on. Switches are on the Settings screen (gear tab), and Sound and Music are also in the pause menu. Each game event in `EVENT_SOUNDS` (`src/sound/feedback.js`) plays a sound, and the big moments also vibrate. The same sound never repeats within 0.05 s, so rapid fire doesn't stack. Hits less than 0.6 s apart are a combo: each climbs a scale, up to an octave. Sounds are synthesised, so they work offline with nothing to cache. Vibration only works where the browser allows it (mostly Android). iPhone and iPad don't, so the switch is greyed out there with a note.
 - **Saving:** `meta` (progress and settings) is saved in local storage under `dragon-watch-save` as `{ version, meta }`. It is saved after a win, after any menu or dialog button, and when the app is hidden or closed, but only when something changed. A running level that has been played is saved with it as `level: { appVersion, game }` (`src/game/snapshot.js`): shots in flight go back to their cannons, and crates flying up land in their slots. On opening, "Carry on level N?" offers it again. Back to map drops it, which costs nothing, like leaving a level. A level saved by another version is dropped, so an update never loads a level in an old shape. Loading never fails: a missing, damaged or unknown-version save, or a bad field, falls back to the fresh value for just that part (`restoreMeta`). If the save format changes, raise `SAVE_VERSION` and convert old saves rather than dropping them.
 - **Start over:** in Settings, after a confirm dialog. It clears all progress but keeps the settings (`freshStart`).
-- **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates at that height. Removing them in reverse order always works. Each crate adds 3 segments of its colour, so shots always equal segments.
+- **Every level can be cleared:** crates are placed one at a time, on an empty cell or on top of a stack, only where their path is clear of earlier crates and tunnels, so removing them in reverse order works. Boards with tunnels are also checked by clearing a copy in waves (`clearingWaves`) and rebuilt until they pass. Filled cells only ever empty (a tunnel refills its mouth at once), so a crate free now stays free and no order of taps can get stuck. Each crate's shots add segments of its colour, so shots always equal segments.
+- **Segment order:** the dragons' colours follow the order crates come free (by clearing wave, give or take `BOARDS.orderSpread` waves), so the front colours are mostly in reach. The shuffle booster rebuilds round the tunnels and, if a packed board won't fit a new layout, swaps colours among the crates in place instead.
 
 ## Look (original)
 
@@ -263,6 +267,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 10. **Cannons and the princess (done):** real cannons that aim, recoil and smoke; crates with 2–5 shots that still add up to the dragons; a new princess with four moods, and her lines at the start and end of a level and when hit.
 11. **Loading and home screens (done):** a 2-second loading screen you can tap to skip, with our own dragon and princess dressed for the beach; a home screen with only the current level; the map moved behind a small Past levels button (decided).
 12. **No ice storms (done):** removed for good (decided); jams stay as the one random event, now every 28–44 s, and two dragons each move at 80% speed so two-dragon levels stay fair without the freezes that used to slow them.
+13. **Crate rework (done):** any crate in the way blocks (no flying over, no corner squeezes), flat boards to start, stacks of 2 from level 11 and tunnels from level 21 on about a third of levels each, segment colours dealt in the order crates come free. Tested in `tests/board.test.js` and `tests/tunnels.test.js`.
 
 ## Acceptance checks
 

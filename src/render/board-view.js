@@ -1,5 +1,5 @@
-// The crate pile and crates flying up to their slots, with the hint glow and the
-// outline on whatever blocks a tapped crate.
+// The crate pile, its tunnels, and crates flying up to their slots, with the hint glow
+// and the outline on whatever blocks a tapped crate.
 
 import { GRID } from '../game/config.js';
 import { laneCorners } from '../game/crate-route.js';
@@ -7,6 +7,7 @@ import { buildPath, pointAlongPath } from '../game/path.js';
 import { lerp } from '../game/util.js';
 import { LANE_CRATE_SCALE, boardPoint, cellRect, slotCenter } from './layout.js';
 import { drawCrate, shadeCoveredCrate } from './crate-art.js';
+import { drawTunnel } from './tunnel-art.js';
 import { circle, roundRect } from './shapes.js';
 
 const PALETTE = {
@@ -22,7 +23,7 @@ const RAIL_WIDTH = 0.08; // share of a cell
 const RAIL_ROUNDING = 0.25; // corner radius, as a share of a cell
 const HINT_PULSE_SPEED = 5; // radians per second
 
-/** look: { shakes, blockers, hintCrate, clock, showSymbols } */
+/** look: { tunnels, shakes, blockers, slides, hintCrate, clock, showSymbols } */
 export function drawBoard(ctx, layout, grid, look) {
   const { top, height, cell, x: boardX, y: boardY } = layout.board;
   ctx.fillStyle = PALETTE.board;
@@ -34,6 +35,10 @@ export function drawBoard(ctx, layout, grid, look) {
     }
   }
   drawRail(ctx, layout);
+  for (const tunnel of look.tunnels ?? []) {
+    const rect = cellRect(layout, tunnel.col, tunnel.row);
+    drawTunnel(ctx, rect.x, rect.y, rect.size, tunnel, { showSymbol: look.showSymbols });
+  }
 
   // Top rows first, so each crate's lower lip is overlapped by the row below,
   // and each stack bottom-up, so the raised crates sit on top.
@@ -49,13 +54,22 @@ export function drawBoard(ctx, layout, grid, look) {
   for (const [crate, amount] of look.blockers) outlineCrate(ctx, layout, crate, PALETTE.blocker, 4, amount);
 }
 
-function drawStackedCrate(ctx, layout, crate, isTop, { shakes, clock, showSymbols }) {
+function drawStackedCrate(ctx, layout, crate, isTop, { shakes, slides, clock, showSymbols }) {
   const rect = cellRect(layout, crate.col, crate.row, crate.layer);
   const shake = shakes.get(crate) ?? 0;
-  const x = rect.x + (shake > 0 ? Math.sin(clock * 70) * SHAKE_PIXELS * shake : 0);
+  const slide = slideOffset(slides?.get(crate), crate, rect.size);
+  const x = rect.x + slide.x + (shake > 0 ? Math.sin(clock * 70) * SHAKE_PIXELS * shake : 0);
+  const y = rect.y + slide.y;
   // Covered crates only peek out below the crate above them, so they get no arrow and a shadow.
-  drawCrate(ctx, x, rect.y, rect.size, crate, { direction: isTop ? crate.direction : null, showSymbol: showSymbols, showShots: isTop });
-  if (!isTop) shadeCoveredCrate(ctx, x, rect.y, rect.size);
+  drawCrate(ctx, x, y, rect.size, crate, { direction: isTop ? crate.direction : null, showSymbol: showSymbols, showShots: isTop });
+  if (!isTop) shadeCoveredCrate(ctx, x, y, rect.size);
+}
+
+/** How far back towards its tunnel a crate still is as it slides out, eased so it settles gently. */
+function slideOffset(slide, crate, size) {
+  if (!slide) return { x: 0, y: 0 };
+  const left = slide.amount * slide.amount;
+  return { x: (slide.from.col - crate.col) * size * left, y: (slide.from.row - crate.row) * size * left };
 }
 
 /** A pulsing glow round the suggested crate. */

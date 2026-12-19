@@ -41,26 +41,29 @@ test('tapping a stack moves only its top crate, then uncovers the one below', ()
   assert.deepEqual(grid[4][3], []);
 });
 
-test('a raised crate slides over lower stacks but not taller ones', () => {
+test('any crate in the way blocks, however high the moving crate sits', () => {
   const grid = createGrid();
   stackCrate(grid, 1, 4, 'up');
   const raised = stackCrate(grid, 1, 4, 'right');
+  assert.equal(canLeave(grid, raised), true);
   stackCrate(grid, 3, 4, 'up');
-  assert.equal(canLeave(grid, raised), true, 'passes over a one-crate stack');
-
-  stackCrate(grid, 3, 4, 'up');
-  assert.equal(canLeave(grid, raised), false, 'stopped by a two-crate stack');
+  assert.equal(canLeave(grid, raised), false, 'a single crate stops a raised one');
 });
 
-test('a diagonal crate is blocked only by crates on its diagonal', () => {
+test('a diagonal crate cannot squeeze between two crates whose corners touch', () => {
   const grid = createGrid();
   const diagonal = stackCrate(grid, 3, 4, 'up-right');
   stackCrate(grid, 4, 4, 'down');
+  assert.equal(canLeave(grid, diagonal), true, 'one side neighbour leaves room');
   stackCrate(grid, 3, 3, 'down');
-  assert.equal(canLeave(grid, diagonal), true, 'side neighbours are not in the way');
-
+  assert.equal(canLeave(grid, diagonal), false, 'two side neighbours close the gap');
+  grid[3][3].pop();
+  stackCrate(grid, 5, 3, 'down');
+  stackCrate(grid, 4, 2, 'down');
+  assert.equal(canLeave(grid, diagonal), false, 'further along the diagonal too');
+  grid[2][4].pop();
   stackCrate(grid, 5, 2, 'down');
-  assert.equal(canLeave(grid, diagonal), false, 'a crate two steps up-right is');
+  assert.equal(canLeave(grid, diagonal), false, 'a crate on the diagonal blocks');
 });
 
 test('tapping a blocked top crate leaves the whole stack in place', () => {

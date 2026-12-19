@@ -18,12 +18,20 @@ test('each level intro shows at most one new tip, in order, and each only once',
     shown.push(tip.id);
     markTipSeen(meta, tip.id);
   }
-  assert.deepEqual(shown, ['stacks', 'diagonals', 'boosters']);
+  assert.deepEqual(shown, ['arrows', 'boosters']);
 });
 
 test('a player who is already further along still sees the tips, one per level', () => {
-  assert.equal(levelTip(12, []).id, 'stacks');
-  assert.equal(levelTip(13, ['stacks']).id, 'diagonals');
+  assert.equal(levelTip(12, []).id, 'arrows');
+  assert.equal(levelTip(13, ['arrows']).id, 'boosters');
+});
+
+test('the stacked and tunnel tips wait for a level with that kind of board', () => {
+  const seen = ['arrows', 'boosters', 'two-dragons'];
+  assert.equal(levelTip(12, seen), null, 'level 12 is flat');
+  assert.equal(levelTip(13, seen).id, 'stacked');
+  assert.equal(levelTip(28, [...seen, 'stacked']), null, 'no tunnels on level 28');
+  assert.equal(levelTip(29, [...seen, 'stacked']).id, 'tunnels');
 });
 
 test('event tips come once, the first time their event happens', () => {
@@ -43,8 +51,8 @@ test('every tip has an id, a title, some text, and a level or an event', () => {
 });
 
 test('seen tips are saved, and unknown ones are dropped on loading', () => {
-  const saved = { version: SAVE_VERSION, meta: { seenTips: [TUTORIAL_TIP, 'stacks', 'stacks', 'made-up', 7] } };
-  assert.deepEqual(restoreMeta(saved).seenTips, [TUTORIAL_TIP, 'stacks']);
+  const saved = { version: SAVE_VERSION, meta: { seenTips: [TUTORIAL_TIP, 'tunnels', 'tunnels', 'made-up', 7] } };
+  assert.deepEqual(restoreMeta(saved).seenTips, [TUTORIAL_TIP, 'tunnels']);
 });
 
 test('a player who already got past level 1 skips the guided level', () => {

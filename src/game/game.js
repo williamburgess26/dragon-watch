@@ -3,7 +3,7 @@
 // The UI calls the actions and `update`, then reads `game.events` (see events.js).
 
 import { DRAGON, HINTS, PLAZA, RULES, SLOTS, STARS, levelSeed } from './config.js';
-import { canLeave, findBlockingCrate, removeTopCrate, topCrate } from './board.js';
+import { canLeave, findBlockingCrate, pushFromTunnels, removeTopCrate, topCrate, withoutEmptyTunnels } from './board.js';
 import { useBooster } from './boosters.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
 import { crateRoute, routeTime } from './crate-route.js';
@@ -36,6 +36,7 @@ export function createGame(levelNumber, coins, options = {}) {
     stars: 0, // set on a win
     dragonSpeed: level.settings.dragonSpeed * (plaza.paths.length > 1 ? PLAZA.twoDragonSpeed : 1),
     grid: level.grid,
+    tunnels: withoutEmptyTunnels(level.tunnels),
     pileSettings: level.settings, // kept so the shuffle booster can rebuild the pile the same way
     freezeTimer: 0, // seconds the dragons stay frozen (freeze booster)
     nextEventIn: firstEventDelay(levelNumber), // seconds to the next random event, or null for none
@@ -71,8 +72,8 @@ export function tapCrate(game, col, row) {
   if (!crate || game.status !== 'playing') return 'none';
   noteActivity(game);
 
-  if (!canLeave(game.grid, crate)) {
-    emit(game, 'shake', { crate, blocker: findBlockingCrate(game.grid, crate) });
+  if (!canLeave(game.grid, crate, game.tunnels)) {
+    emit(game, 'shake', { crate, blocker: findBlockingCrate(game.grid, crate, game.tunnels) });
     return 'blocked';
   }
 
@@ -85,6 +86,7 @@ export function tapCrate(game, col, row) {
   }
 
   removeTopCrate(game.grid, crate);
+  updateTunnels(game); // the next crate fills the mouth at once, so nothing slips past it
   const route = crateRoute(crate, slotIndex);
   const time = routeTime(route);
   game.slots[slotIndex].cannon = createCannon(crate.color, time, crate.shots);
@@ -130,6 +132,7 @@ export function update(game, dt, random = Math.random) {
   updateCannons(game, dt);
   updateShots(game, dt);
   updateFlyingCrates(game, dt);
+  updateTunnels(game);
   updateHint(game, dt);
   checkForWin(game, dt);
 }
@@ -169,6 +172,14 @@ function attackGirl(game, dragon) {
     game.status = 'lost';
     emit(game, 'lost');
   }
+}
+
+/** A tunnel pushes its next crate out as soon as its mouth is clear; an emptied tunnel is gone. */
+function updateTunnels(game) {
+  for (const { tunnel, crate } of pushFromTunnels(game.grid, game.tunnels)) {
+    emit(game, 'tunnel-push', { crate, from: { col: tunnel.col, row: tunnel.row } });
+  }
+  game.tunnels = withoutEmptyTunnels(game.tunnels);
 }
 
 function updateFlyingCrates(game, dt) {
