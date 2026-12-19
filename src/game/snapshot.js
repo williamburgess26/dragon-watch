@@ -51,6 +51,7 @@ function isUsableSnapshot(data) {
     Array.isArray(data.slots) &&
     data.slots.length === SLOTS.kinds.length &&
     Array.isArray(data.grid) &&
-    data.grid.length === GRID.rows
+    data.grid.length === GRID.rows &&
+    data.grid.flat(2).every((crate) => Number.isInteger(crate?.shots) && crate.shots >= 1)
   );
 }

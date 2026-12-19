@@ -1,7 +1,7 @@
 // Boosters: extra slot, shuffle, freeze and clear a colour. An owned booster is used
 // first; otherwise it costs coins. Nothing is spent unless it actually does something.
 
-import { BOOSTERS, COLORS, RULES } from './config.js';
+import { BOOSTERS, COLORS } from './config.js';
 import { allCrates, createGrid, isClearable, removeCratesWhere } from './board.js';
 import { isOnScreen, removeSegment, segmentDistance, segmentPosition } from './dragon.js';
 import { emit } from './events.js';
@@ -51,20 +51,25 @@ function addExtraSlot(game) {
 }
 
 function shuffleBoard(game, random) {
-  const colors = allCrates(game.grid).map((crate) => crate.color);
-  if (colors.length < 2) return { isDone: false, message: 'Nothing to shuffle' };
-  if (!rebuildBoard(game, colors, random)) return { isDone: false, message: 'Could not shuffle' };
+  const contents = crateContents(game.grid);
+  if (contents.length < 2) return { isDone: false, message: 'Nothing to shuffle' };
+  if (!rebuildBoard(game, contents, random)) return { isDone: false, message: 'Could not shuffle' };
   return { isDone: true, message: 'Crates shuffled' };
 }
 
-/** Places crates of these colours on a fresh grid, built the same always-clearable way as a level. */
-function rebuildBoard(game, colors, random) {
+/** Each crate's colour and shots, so a rebuilt board keeps what it holds. */
+function crateContents(grid) {
+  return allCrates(grid).map(({ color, shots }) => ({ color, shots }));
+}
+
+/** Places crates with these contents on a fresh grid, built the same always-clearable way as a level. */
+function rebuildBoard(game, contents, random) {
   for (let attempt = 0; attempt < BOOSTERS.shuffle.attempts; attempt++) {
     const grid = createGrid();
-    const crates = placeCrates(grid, colors.length, game.pileSettings, random);
-    if (crates.length < colors.length) continue;
-    shuffle([...colors], random).forEach((color, i) => {
-      crates[i].color = color;
+    const crates = placeCrates(grid, contents.length, game.pileSettings, random);
+    if (crates.length < contents.length) continue;
+    shuffle([...contents], random).forEach(({ color, shots }, i) => {
+      Object.assign(crates[i], { color, shots });
     });
     game.grid = grid;
     return true;
@@ -85,10 +90,11 @@ function clearColor(game, random) {
   const color = findColorToClear(game);
   if (color === null) return { isDone: false, message: 'No colour to clear' };
 
-  const removedCrates = removeCratesWhere(game.grid, (crate) => crate.color === color);
-  removeSegments(game, color, removedCrates * RULES.shotsPerCannon);
+  const removedShots = allCrates(game.grid).reduce((sum, crate) => sum + (crate.color === color ? crate.shots : 0), 0);
+  removeCratesWhere(game.grid, (crate) => crate.color === color);
+  removeSegments(game, color, removedShots);
   // Crates above the removed ones drop down a layer, which can block a path.
-  if (!isClearable(game.grid)) rebuildBoard(game, allCrates(game.grid).map((crate) => crate.color), random);
+  if (!isClearable(game.grid)) rebuildBoard(game, crateContents(game.grid), random);
 
   const label = COLORS[color].label;
   return { isDone: true, message: `${label[0].toUpperCase()}${label.slice(1)} crates cleared` };

@@ -1,4 +1,4 @@
-// The plaza: background, the girl, the dragons and their fire.
+// The plaza: the girl with her hearts and speech bubble, the dragons and their fire.
 
 import { DRAGON } from '../game/config.js';
 import { headPosition, isPullingBack, segmentDistances } from '../game/dragon.js';
@@ -6,16 +6,10 @@ import { pointAlongPath } from '../game/path.js';
 import { drawScale, drawTailTip } from './dragon-art.js';
 import { drawDragonHead } from './dragon-head.js';
 import { toScreen } from './layout.js';
-import { circle, ellipse, heart, polygon, roundRect, text } from './shapes.js';
+import { drawPrincess, drawSpeechBubble } from './princess-art.js';
+import { circle, ellipse, heart, polygon, roundRect } from './shapes.js';
 
 const PALETTE = {
-  shadow: '#0002',
-  skin: '#f2c6a0',
-  hair: '#2b1f3a',
-  dress: '#2f8f8a',
-  dressHem: '#25706c',
-  crown: '#ffc23d',
-  ink: '#2b1f3a',
   heartFull: '#ff4d6d',
   heartEmpty: '#9a93b5',
   fireHot: '#ffd23f',
@@ -27,21 +21,11 @@ const PALETTE = {
 
 const HEAD_SIZE = 1.2; // the head's size, as a share of a scale's radius
 
-/** girl: where she stands, in field units. */
-export function drawGirl(ctx, layout, { girl, hearts, flash, showHelp }) {
+/** girl: where she stands, in field units. speech: what her bubble says, if anything. */
+export function drawGirl(ctx, layout, { girl, hearts, flash, mood, clock, speech }) {
   const { x, y } = toScreen(layout, girl);
   const u = layout.scale * 0.05;
-
-  ellipse(ctx, x, y + u * 0.95, u * 0.9, u * 0.22, { fill: PALETTE.shadow });
-  polygon(ctx, [[x - u * 0.85, y + u * 0.95], [x + u * 0.85, y + u * 0.95], [x + u * 0.32, y - u * 0.15], [x - u * 0.32, y - u * 0.15]], { fill: PALETTE.dress });
-  polygon(ctx, [[x - u * 0.85, y + u * 0.95], [x + u * 0.85, y + u * 0.95], [x + u * 0.75, y + u * 0.7], [x - u * 0.75, y + u * 0.7]], { fill: PALETTE.dressHem });
-  circle(ctx, x - u * 0.42, y + u * 0.15, u * 0.14, { fill: PALETTE.skin });
-  circle(ctx, x + u * 0.42, y + u * 0.15, u * 0.14, { fill: PALETTE.skin });
-  circle(ctx, x, y - u * 0.52, u * 0.4, { fill: PALETTE.skin });
-  drawHair(ctx, x, y, u);
-  polygon(ctx, [[x - u * 0.25, y - u * 0.95], [x - u * 0.15, y - u * 1.18], [x, y - u], [x + u * 0.15, y - u * 1.18], [x + u * 0.25, y - u * 0.95]], { fill: PALETTE.crown });
-  circle(ctx, x - u * 0.14, y - u * 0.48, u * 0.05, { fill: PALETTE.ink });
-  circle(ctx, x + u * 0.14, y - u * 0.48, u * 0.05, { fill: PALETTE.ink });
+  drawPrincess(ctx, x, y, u, { mood, clock });
 
   if (flash > 0) {
     ctx.globalAlpha = flash;
@@ -52,23 +36,7 @@ export function drawGirl(ctx, layout, { girl, hearts, flash, showHelp }) {
   for (let i = 0; i < 3; i++) {
     heart(ctx, x + (i - 1) * u * 0.95, y - u * 1.75, u * 0.4, i < hearts ? PALETTE.heartFull : PALETTE.heartEmpty);
   }
-
-  if (showHelp) {
-    roundRect(ctx, x - u * 2.6, y - u * 1.15, u * 1.5, u * 0.55, 8, { fill: '#fff' });
-    text(ctx, 'HELP!', x - u * 1.85, y - u * 0.87, { size: Math.max(11, u * 0.34), color: PALETTE.ink });
-  }
-}
-
-function drawHair(ctx, x, y, u) {
-  ctx.beginPath();
-  ctx.arc(x, y - u * 0.58, u * 0.43, Math.PI * 1.05, Math.PI * 1.95);
-  ctx.lineTo(x + u * 0.45, y - u * 0.2);
-  ctx.lineTo(x + u * 0.3, y - u * 0.4);
-  ctx.lineTo(x - u * 0.3, y - u * 0.4);
-  ctx.lineTo(x - u * 0.45, y - u * 0.2);
-  ctx.closePath();
-  ctx.fillStyle = PALETTE.hair;
-  ctx.fill();
+  if (speech) drawSpeechBubble(ctx, x, y - u * 0.7, u, speech, { width: layout.width });
 }
 
 export function drawDragon(ctx, layout, dragon, { girl, clock, isFrozen, showSymbols }) {

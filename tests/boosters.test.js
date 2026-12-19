@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allCrates, canLeave, isClearable } from '../src/game/board.js';
 import { useBooster } from '../src/game/boosters.js';
-import { BOOSTERS, RULES } from '../src/game/config.js';
+import { BOOSTERS } from '../src/game/config.js';
 import { segmentDistance } from '../src/game/dragon.js';
 import { createGame, tapCrate, update } from '../src/game/game.js';
 import { createRandom } from '../src/game/util.js';
@@ -24,7 +24,7 @@ function colorCounts(colors) {
 function shotsMatchSegments(game) {
   const shots = new Map();
   const addShots = (color, count) => shots.set(color, (shots.get(color) ?? 0) + count);
-  for (const crate of allCrates(game.grid)) addShots(crate.color, RULES.shotsPerCannon);
+  for (const crate of allCrates(game.grid)) addShots(crate.color, crate.shots);
   for (const slot of game.slots) if (slot.cannon) addShots(slot.cannon.color, slot.cannon.shotsLeft);
   for (const shot of game.shots) addShots(shot.color, 1);
   const segments = colorCounts(game.dragons.flatMap((dragon) => dragon.segments.map((segment) => segment.color)));
@@ -79,16 +79,18 @@ test('freeze stops the dragons for its duration, then they move again', () => {
 });
 
 test('clear a colour removes its crates and the matching segments', () => {
-  for (const level of [1, 4, 9]) {
+  for (const level of [1, 4, 9, 18]) {
     const game = newGame(level);
     const segmentsBefore = game.dragons.reduce((sum, dragon) => sum + dragon.segments.length, 0);
     const cratesBefore = allCrates(game.grid).length;
+    const shotsBefore = allCrates(game.grid).reduce((sum, crate) => sum + crate.shots, 0);
     assert.equal(useBooster(game, 'clearColor', createRandom(level)), true);
     const cratesRemoved = cratesBefore - allCrates(game.grid).length;
+    const shotsRemoved = shotsBefore - allCrates(game.grid).reduce((sum, crate) => sum + crate.shots, 0);
     const segmentsAfter = game.dragons.reduce((sum, dragon) => sum + dragon.segments.length, 0);
     assert.ok(cratesRemoved > 0);
-    assert.equal(segmentsBefore - segmentsAfter, cratesRemoved * RULES.shotsPerCannon);
-    assert.equal(game.destroyedSegments, cratesRemoved * RULES.shotsPerCannon);
+    assert.equal(segmentsBefore - segmentsAfter, shotsRemoved);
+    assert.equal(game.destroyedSegments, shotsRemoved);
     assert.ok(isClearable(game.grid), `level ${level}`);
     assert.ok(shotsMatchSegments(game));
     assert.ok(allCrates(game.grid).every((crate) => game.grid[crate.row][crate.col][crate.layer] === crate));

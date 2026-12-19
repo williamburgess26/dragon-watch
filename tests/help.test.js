@@ -10,8 +10,8 @@ import { createRandom } from '../src/game/util.js';
 
 const FRAME = 1 / 60;
 
-function stackCrate(grid, col, row, direction, color = 0) {
-  const crate = { col, row, layer: grid[row][col].length, direction, color };
+function stackCrate(grid, col, row, direction, color = 0, shots = 3) {
+  const crate = { col, row, layer: grid[row][col].length, direction, color, shots };
   grid[row][col].push(crate);
   return crate;
 }
@@ -139,4 +139,15 @@ test('tapping a free crate with every slot busy reports the slots are full', () 
   for (const slot of game.slots) if (slot.kind === 'open') slot.cannon = createCannon(3);
   tapCrate(game, 0, 0);
   assert.ok(game.events.some((event) => event.type === 'slots-full'));
+});
+
+test('the hint picks the crate whose shots fit the segments on show, so none are left over', () => {
+  const grid = createGrid();
+  stackCrate(grid, 0, 0, 'up', 2, 4);
+  const fits = stackCrate(grid, 6, 0, 'up', 2, 2);
+  const game = stillGame(grid, [2, 2]);
+  assert.equal(findHintCrate(game), fits);
+  // With more on show, the bigger crate fits.
+  const busier = stillGame(grid, [2, 2, 2, 2]);
+  assert.equal(findHintCrate(busier).shots, 4);
 });

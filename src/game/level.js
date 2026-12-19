@@ -1,6 +1,6 @@
 // Level generation: the crate pile and the colours of each dragon's segments.
 
-import { GRID, RULES, levelSettings } from './config.js';
+import { CRATE_SHOTS, GRID, levelSettings } from './config.js';
 import { DIRECTIONS, createGrid, isPathClear } from './board.js';
 import { randomInt, shuffle } from './util.js';
 
@@ -17,6 +17,7 @@ export function createLevel(level, random = Math.random, dragonCount = 2) {
   const grid = createGrid();
   const crates = placeCrates(grid, settings.crateCount, settings, random);
   assignColors(crates, settings.colorCount, random);
+  assignShots(crates, level, random);
   return { settings, grid, crates, dragonColors: dealSegments(crates, random, dragonCount) };
 }
 
@@ -44,7 +45,7 @@ function placeOneCrate(grid, { onStack, settings, random }) {
       isPathClear(grid, col, row, direction, layer),
     );
     if (openDirections.length === 0) continue;
-    const crate = { col, row, layer, direction: pickDirection(openDirections, settings, random), color: 0 };
+    const crate = { col, row, layer, direction: pickDirection(openDirections, settings, random), color: 0, shots: 0 };
     grid[row][col].push(crate);
     return crate;
   }
@@ -82,11 +83,19 @@ function assignColors(crates, colorCount, random) {
   });
 }
 
-/** Each crate adds one run of segments in its colour, so total shots always equal total segments. */
+/** How many shots each crate's cannon gets: all the same on early levels, then a mix. */
+function assignShots(crates, level, random) {
+  const choices = level >= CRATE_SHOTS.bigFrom ? CRATE_SHOTS.bigMix : CRATE_SHOTS.mix;
+  for (const crate of crates) {
+    crate.shots = level >= CRATE_SHOTS.mixFrom ? choices[randomInt(choices.length, random)] : CRATE_SHOTS.plain;
+  }
+}
+
+/** Each crate adds one run of segments in its colour, one per shot, so total shots always equal total segments. */
 function dealSegments(crates, random, dragonCount) {
   const dragons = Array.from({ length: dragonCount }, () => []);
   shuffle([...crates], random).forEach((crate, i) => {
-    for (let s = 0; s < RULES.shotsPerCannon; s++) dragons[i % dragonCount].push(crate.color);
+    for (let s = 0; s < crate.shots; s++) dragons[i % dragonCount].push(crate.color);
   });
   return dragons;
 }

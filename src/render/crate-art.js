@@ -4,7 +4,7 @@
 
 import { COLORS } from '../game/config.js';
 import { DIRECTIONS } from '../game/board.js';
-import { arrow, roundRect } from './shapes.js';
+import { arrow, circle, roundRect, text } from './shapes.js';
 import { drawColorSymbol } from './symbols.js';
 
 const PALETTE = {
@@ -25,6 +25,7 @@ const ARROW_LENGTH = 0.6;
 const ARROW_SHADOW = 0.035;
 const SYMBOL_SIZE = 0.3;
 const SYMBOL_OPACITY = 0.75;
+const BADGE_SIZE = 0.17; // the shots badge's radius
 const MIN_OUTLINE = 1.5; // pixels, so tiny crates keep an edge
 
 /** The block's outline: where it sits inside its cell. */
@@ -35,7 +36,8 @@ function blockShape(x, y, size) {
   return { left, top, width, faceHeight: width - size * DEPTH };
 }
 
-export function drawCrate(ctx, x, y, size, color, direction, showSymbol = false) {
+/** `crate` needs its colour and shots; the options say what to show on its face. */
+export function drawCrate(ctx, x, y, size, { color, shots }, { direction = null, showSymbol = false, showShots = false } = {}) {
   const { fill, shade } = COLORS[color];
   const { left, top, width, faceHeight } = blockShape(x, y, size);
   const outline = Math.max(MIN_OUTLINE, size * OUTLINE);
@@ -67,6 +69,14 @@ export function drawCrate(ctx, x, y, size, color, direction, showSymbol = false)
     arrow(ctx, centerX, centerY + size * ARROW_SHADOW, angle, size * ARROW_LENGTH, PALETTE.ink);
     arrow(ctx, centerX, centerY, angle, size * ARROW_LENGTH);
   }
+  if (showShots && shots) drawShotBadge(ctx, left + width, top, size, shots);
+}
+
+/** A small dark badge on the top-right corner: how many shots the crate's cannon gets. */
+function drawShotBadge(ctx, x, y, size, shots) {
+  const radius = Math.max(6, size * BADGE_SIZE);
+  circle(ctx, x - radius * 0.55, y + radius * 0.55, radius, { fill: PALETTE.ink, stroke: '#fff', lineWidth: Math.max(1, radius * 0.18) });
+  text(ctx, String(shots), x - radius * 0.55, y + radius * 0.6, { size: radius * 1.3, color: '#fff' });
 }
 
 /** The dark wash over a crate that is covered by the one above it. */

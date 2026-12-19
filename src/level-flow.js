@@ -8,7 +8,8 @@ import { markTipSeen, settleLoss, settleWin, toggleSetting } from './game/meta.j
 import { canContinue, continueLevel } from './game/outcome.js';
 import { TUTORIAL_TIP, eventTip, levelTip } from './game/tips.js';
 import { showLevelComplete, showLevelIntro, showLevelLost, showPause, showResume, showTip } from './level-dialogs.js';
-import { createEffects } from './render/effects.js';
+import { startCry } from './game/speech.js';
+import { applyEvent, createEffects } from './render/effects.js';
 
 /** session is main.js's shared state; loop.wake() restarts drawing; showMenu() opens the map. */
 export function createLevelFlow({ session, ui, feedback, loop, showMenu, saveProgress }) {
@@ -20,14 +21,14 @@ export function createLevelFlow({ session, ui, feedback, loop, showMenu, savePro
     session.effects = createEffects();
     session.paused = true;
     loop.wake(); // draws the new board, even behind the intro dialog
-    if (!showIntro) return resume();
+    if (!showIntro) return beginPlay();
     const tip = levelTip(level, meta.seenTips);
     showLevelIntro(ui, session.game, {
       tip,
       isTutorial,
       onPlay: () => {
         if (tip) seeTip(tip.id);
-        resume();
+        beginPlay();
       },
       onMap: showMap,
     });
@@ -65,6 +66,12 @@ export function createLevelFlow({ session, ui, feedback, loop, showMenu, savePro
     seeTip(tip.id);
     session.paused = true;
     showTip(ui, tip, resume);
+  }
+
+  /** Play starts with the princess crying out for help. */
+  function beginPlay() {
+    applyEvent(session.effects, { type: 'say', text: startCry(session.game.level) });
+    resume();
   }
 
   function resume() {

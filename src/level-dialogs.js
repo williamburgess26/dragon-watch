@@ -4,11 +4,13 @@
 import { RULES, STARS, levelKind } from './game/config.js';
 import { progress } from './game/game.js';
 import { coinsKeptOnLoss } from './game/outcome.js';
+import { introLine, lossLine, winLine } from './game/speech.js';
 
 /** tip: an unseen "New!" tip for this level; isTutorial: the guided first level. */
 export function showLevelIntro(ui, game, { tip, isTutorial, onPlay, onMap }) {
   ui.showDialog({
     title: levelKind(game.level) === 'boss' ? `Boss level ${game.level}` : `Level ${game.level}`,
+    speech: { mood: 'worried', text: introLine(game.level) },
     message: isTutorial ? 'Keep the dragons away from her:' : LEVEL_KIND_MESSAGES[levelKind(game.level)],
     details: isTutorial ? TUTORIAL_STEPS : [],
     tip,
@@ -73,6 +75,7 @@ export function showLevelComplete(ui, game, { onNext, onReplay, onMap }) {
   ui.showDialog({
     title: `Level ${level} complete!`,
     stars: { earned: stars, max: STARS.max },
+    speech: { mood: 'happy', text: winLine(level, stars === STARS.max) },
     message:
       stars === STARS.max
         ? 'Perfect rescue: not a scratch on her.'
@@ -93,6 +96,7 @@ export function showLevelLost(ui, game, { onContinue, onRetry, onMap }) {
   const continueButton = { label: `+1 heart for ${RULES.continueCost} coins`, style: 'go', onClick: onContinue };
   ui.showDialog({
     title: 'She needs help',
+    speech: { mood: 'sad', text: lossLine(game.level) },
     message: 'The dragons got through. Free the colours the dragons are showing first.',
     details: [
       `You cleared ${cleared}% of the dragons`,

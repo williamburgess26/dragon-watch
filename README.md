@@ -6,6 +6,7 @@ A portrait colour-match puzzle game: tap arrow crates to free them, and they bec
 - **Test:** `npm test` (Node 20+, nothing to install).
 - **Rules, structure and code standards:** see `BRIEF.md`.
 - **Crates:** a freed crate slides out to the edge of the pile, runs clockwise round the rail to its cannon slot, and the cannon fires once it lands.
+- **Cannons and the princess:** cannons aim, kick back and smoke; crates hold 2–5 shots that always add up to the dragons; the princess has four moods and says a line at the start and end of each level.
 - **Plazas:** every level has its own plaza: the girl in one of four spots, sand or grass, sometimes a faint track showing the dragons' route, and one dragon on levels 1–10, two on bosses and some later levels.
 - **Dragons:** every hit knocks the dragon back a space, so keep the cannons firing to hold them off.
 - **Difficulty:** levels get harder, then level off. Every 10th level is a boss and every 5th a calmer breather. Losing keeps half the coins you earned, and you can carry on once for 90 coins.

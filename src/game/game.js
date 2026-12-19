@@ -44,7 +44,7 @@ export function createGame(levelNumber, coins, options = {}) {
     slots: SLOTS.kinds.map((kind) => ({ kind, cannon: null })),
     flyingCrates: [],
     shots: [],
-    totalSegments: level.crates.length * RULES.shotsPerCannon,
+    totalSegments: level.crates.reduce((sum, crate) => sum + crate.shots, 0),
     destroyedSegments: 0,
     winTimer: 0,
     continuesUsed: 0,
@@ -87,7 +87,7 @@ export function tapCrate(game, col, row) {
   removeTopCrate(game.grid, crate);
   const route = crateRoute(crate, slotIndex);
   const time = routeTime(route);
-  game.slots[slotIndex].cannon = createCannon(crate.color, time);
+  game.slots[slotIndex].cannon = createCannon(crate.color, time, crate.shots);
   game.flyingCrates.push({ crate, slotIndex, points: route.points, time, progress: 0 });
   emit(game, 'crate-launched', { slotIndex, crate });
   return 'launched';
@@ -168,7 +168,7 @@ function attackGirl(game, dragon) {
   dragon.fireTimer = DRAGON.fireDuration;
   dragon.head -= DRAGON.knockback;
   game.hearts -= 1;
-  emit(game, 'girl-hit', { ...game.plaza.girl });
+  emit(game, 'girl-hit', { ...game.plaza.girl, hearts: game.hearts, level: game.level });
   if (game.hearts <= 0) {
     game.status = 'lost';
     emit(game, 'lost');

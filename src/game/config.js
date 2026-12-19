@@ -44,8 +44,9 @@ export const SLOTS = {
 // A freed crate's trip: along its arrow to a lane round the pile, clockwise to below its slot, then up.
 // Gaps and rise in cells. A trip takes minTime plus its length over speed (cells/s), at most maxTime.
 export const ROUTE = { laneGap: 0.3, topLaneGap: 0.7, rise: 1.2, speed: 60, minTime: 0.3, maxTime: 0.9 };
+// Shots in each crate (and so segments it adds to a dragon): 3 each at first, then a mix, then up to 5.
+export const CRATE_SHOTS = { plain: 3, mixFrom: 6, mix: [2, 2, 3, 3, 4, 4], bigFrom: 16, bigMix: [2, 2, 3, 3, 4, 5] };
 export const RULES = {
-  shotsPerCannon: 3,
   fireInterval: 0.26, // seconds between shots from one cannon
   shotTravelTime: 0.22,
   recoilTime: 0.12,

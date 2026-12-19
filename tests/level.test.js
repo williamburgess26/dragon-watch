@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIRECTIONS, allCrates, isClearable } from '../src/game/board.js';
-import { RULES, levelSettings } from '../src/game/config.js';
+import { CRATE_SHOTS, levelSettings } from '../src/game/config.js';
 import { createLevel } from '../src/game/level.js';
 import { createRandom } from '../src/game/util.js';
 
@@ -15,10 +15,10 @@ test('every generated board can be cleared', () => {
 });
 
 test('each colour has exactly as many segments as shots', () => {
-  for (let level = 1; level <= 10; level++) {
+  for (let level = 1; level <= 30; level++) {
     const { crates, dragonColors } = createLevel(level, createRandom(level));
     const shots = new Map();
-    for (const crate of crates) shots.set(crate.color, (shots.get(crate.color) ?? 0) + RULES.shotsPerCannon);
+    for (const crate of crates) shots.set(crate.color, (shots.get(crate.color) ?? 0) + crate.shots);
     const segments = new Map();
     for (const color of dragonColors.flat()) segments.set(color, (segments.get(color) ?? 0) + 1);
     assert.deepEqual(segments, shots);
@@ -56,4 +56,11 @@ test('levels build a pile with diagonal arrows', () => {
       `level ${level} has diagonal arrows`,
     );
   }
+});
+
+test('crates hold 3 shots at first, then a mix of 2 to 4, then up to 5', () => {
+  const shotsOn = (level) => new Set(createLevel(level, createRandom(level)).crates.map((crate) => crate.shots));
+  for (let level = 1; level < CRATE_SHOTS.mixFrom; level++) assert.deepEqual(shotsOn(level), new Set([CRATE_SHOTS.plain]));
+  assert.deepEqual(shotsOn(CRATE_SHOTS.mixFrom), new Set(CRATE_SHOTS.mix));
+  assert.deepEqual(shotsOn(CRATE_SHOTS.bigFrom + 4), new Set(CRATE_SHOTS.bigMix));
 });

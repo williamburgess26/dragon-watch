@@ -61,7 +61,7 @@ src/updates.js      registers the service worker; spots a new version for the up
 src/storage.js      loads and saves progress, and a level left mid-play, in local storage (browser only)
 src/version.js      APP_VERSION: shown in Settings, and a saved level only resumes in the same version
 src/ui.js           dialogs, queued toasts and the update banner (HTML)
-src/level-dialogs.js  intro (with the guided level 1 and "New!" tips), tip, pause, complete and lost dialogs
+src/level-dialogs.js  intro (with the guided level 1 and "New!" tips), tip, pause, complete and lost dialogs, each with the princess's line
 src/menu/           home screens (HTML), shown between levels
   menu.js           top bar with coins and tabs; opens a screen, starts a level
   map-view.js       upward level map in chapters, star chests, unlock animation, big Play button
@@ -86,6 +86,7 @@ src/game/           rules, no DOM
   events.js         emit(): how game code reports what happened
   hints.js          the idle hint: which crate is a good move right now
   tips.js           "New!" tips: which to show on a level intro or the first time an event happens
+  speech.js         what the princess says: intro, start cry, hit cries, win and loss lines
   meta.js           progress between levels: coins, boosters, stars, map, shop, settings
   rewards.js        daily spin and sign-in streak (dates passed in as YYYY-MM-DD)
   chests.js         chapters of 10 levels and their star chests
@@ -105,17 +106,19 @@ src/render/         drawing only
   layout.js         screen layout and tap hit-testing
   shapes.js         canvas primitives
   ground.js         sky over sand or grass, the wall, the faint dragon track
-  scene.js          girl, dragons, fire
+  scene.js          girl with hearts and speech bubble, dragons, fire
+  princess-art.js   the princess in four moods (worried, scared, happy, sad) and her speech bubble
   dragon-art.js     body scales in the match colours, and the tail tip
   dragon-head.js    the dragon head: horns, frill, brow, slit-pupil eye, fangs; squints while pulled back
   symbols.js        a shape for each colour (colour-blind help)
   warnings.js       upcoming colours for each dragon, red glow when one is close
-  panel.js          cannon bar and cannons
+  panel.js          cannon bar and sockets
+  cannon-art.js     one cannon: carriage, wheels, aiming barrel, recoil, muzzle flash, cannonballs left
   board-view.js     crate board, the lane's rail, crates travelling to their slots
-  crate-art.js      one crate as a toy block: outline, side face, bevels, arrow
+  crate-art.js      one crate as a toy block: outline, side face, bevels, arrow, shots badge
   boosters-view.js  booster buttons, prices, freeze timer ring
   hud.js            pause, speed, coins, level, progress
-  effects.js        particles, rings, flying coins, shakes, blocker outline, hit flash (visual only)
+  effects.js        particles, rings, flying coins, shakes, blocker outline, hit flash, cannon aim, muzzle smoke, the princess's cries (visual only)
   juice.js          draws particles, rings and coins flying up to the counter
   renderer.js       draws a full frame
 tests/              node:test tests for the rules and the offline file list
@@ -142,9 +145,12 @@ tests/              node:test tests for the rules and the offline file list
   - Every 10th level is a **boss**: faster dragons and 6 more crates, with a Boss badge on the map and a warning on the intro.
   - The 5th of each ten is a **breather**: slower dragons and 9 fewer crates.
   - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a few late levels (2 of 30), which is the intended challenge. Because hits pull the dragons back, these two bots set the speeds: about 4.4 times the old speeds early, rising to 5.5 times (raised 10% when one-dragon levels and new paths came in).
-- **When a crate leaves:** it takes the first free open socket and becomes a cannon with 3 shots once it arrives. It slides along its arrow (diagonals too) until it meets the lane round the pile, always goes clockwise round the lane to the point under its socket, then rises into it (`crateRoute`). A trip takes `ROUTE.minTime` plus its length over `ROUTE.speed`, at most `ROUTE.maxTime` (0.3 to 0.9 s), and the cannon starts firing when the crate lands. Crates on the lane pass over each other.
+- **When a crate leaves:** it takes the first free open socket and becomes a cannon with the crate's shots once it arrives. It slides along its arrow (diagonals too) until it meets the lane round the pile, always goes clockwise round the lane to the point under its socket, then rises into it (`crateRoute`). A trip takes `ROUTE.minTime` plus its length over `ROUTE.speed`, at most `ROUTE.maxTime` (0.3 to 0.9 s), and the cannon starts firing when the crate lands. Crates on the lane pass over each other.
+- **Shots per crate (`CRATE_SHOTS`):** every crate holds 3 shots on levels 1–5, then 2–4, then 2–5 from level 16. Each crate adds one segment per shot to a dragon, so the shots always add up to the dragons exactly. A badge on each top crate shows its number, and the cannon shows a row of cannonballs, full while loaded. Shuffle and clear-a-colour keep each crate's shots. The hint picks the crate of the needed colour whose shots best fit the segments on show, so fewer shots are left waiting.
+- **The princess talks:** the intro, complete and lost dialogs show her portrait (worried, happy, sad) with a line (`src/game/speech.js`, picked from the level number). In play her bubble cries out when play starts and each time she is hit (more urgent on her last heart), and says "Help!" otherwise. She cheers once the dragons are gone and is sad when the level is lost. She looks scared just after a hit and on her last heart.
 - **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
 - **Blocked crate:** it shakes, and the first crate in its way gets a red outline for a moment.
+- **Cannons:** a cannon on a wooden carriage turns to aim at each target, kicks back, flashes and puffs smoke and sparks from the muzzle.
 - **Dragons:** each dragon is a head plus a chain of coloured segments, drawn as overlapping dragon scales with a spade tail tip. Only segments that are on screen can be targeted.
 - **Firing:** cannons fire automatically at the on-screen segment of their colour that is closest to the girl. The target is reserved when fired at.
 - **Hits:** a hit removes the segment and the player gets +1 coin. The segments behind it stay where they are, and the head end (the head and every segment in front of the gap) slides back one space to close the gap, at `DRAGON.pullBackSpeed` (`removeSegment`, `closeGaps`). Each segment keeps the gap still closing in front of it as `gapAhead`. Hits stack, removing the last segment pulls nothing, and the head squints while it is pulled back. Clear a colour pulls back the same way for each segment it removes. So the dragons are a conveyor: the player has to keep up with the segments coming in.
@@ -190,7 +196,8 @@ tests/              node:test tests for the rules and the offline file list
 - Colours:
   - sky over a sand or grass plaza
   - slate-blue dragon heads with gold horns, and bodies of scales in the match colours
-  - girl in a teal dress
+  - princess in a rose-pink gown with auburn hair and a gold tiara
+  - cannons with coloured barrels on wooden carriages
   - slate cannon bar and lilac board
   - crates in coral, teal, sun yellow, violet, leaf green and sky blue
 - Colour symbols, in the same order: circle, triangle, square, diamond, plus and star. On crates they're a darker emblem under the arrow.
@@ -248,6 +255,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 7. **Crates (done):** crates are toy blocks with strong outlines and bevels (William chose these over wooden crates), and the white rim on raised crates is gone because the outline does its job. A freed crate goes out to the edge, then clockwise round a lane with a faint rail to its slot (always clockwise, decided). Far trips take longer, from 0.3 to 0.9 s (decided); the board is about 9% smaller to fit the lane, and the playtest bot still wins levels 1–30 with as many hearts left as before.
 8. **Dragons (done):** a new head (long skull, heavy brow, swept-back horns, spiky frill, slit-pupil eye, fangs, whisker), segments drawn as dragon scales (also in the coming-next strip), and a hit pulls the head end back one space (decided: a full space, Clear a colour pulls back too, one slate-blue head colour for both dragons). Dragon speeds were retuned with the playtest bots to keep the same challenge.
 9. **Plazas (done):** every level has its own plaza: four spots for the girl, sand or grass, a faint track on some levels, six path shapes, and one dragon on levels 1–10, then a mix with two on bosses (decided). From the original game's clip: dragons follow a set route there, but no track is drawn.
+10. **Cannons and the princess (done):** real cannons that aim, recoil and smoke; crates with 2–5 shots that still add up to the dragons; a new princess with four moods, and her lines at the start and end of a level and when hit.
 
 ## Acceptance checks
 

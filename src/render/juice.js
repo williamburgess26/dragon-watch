@@ -14,6 +14,16 @@ const RING_GROWTH = 1.2; // how much wider the ring gets as it fades
 const COIN_RADIUS = 6; // pixels
 const COIN_ARC = 60; // pixels the coin rises above a straight line
 
+/** Grey puffs that swell and fade as they drift up from a cannon's muzzle. */
+export function drawSmoke(ctx, layout, puffs) {
+  for (const puff of puffs) {
+    const { x, y } = toScreen(layout, puff);
+    ctx.globalAlpha = Math.max(0, puff.life) * 0.7;
+    circle(ctx, x, y, puff.size * layout.scale * (2 - puff.life), { fill: puff.color });
+  }
+  ctx.globalAlpha = 1;
+}
+
 export function drawParticles(ctx, layout, particles) {
   for (const particle of particles) {
     const { x, y } = toScreen(layout, particle);

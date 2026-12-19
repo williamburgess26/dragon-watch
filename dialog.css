@@ -73,3 +73,7 @@
 .dialog .steps { margin: 0 0 16px; padding-left: 22px; color: var(--card-ink); font-size: 15px; line-height: 1.35; text-align: left; }
 .dialog .steps li + li { margin-top: 8px; }
 .dialog .steps li::marker { color: #e08a12; font-weight: 800; }
+.dialog .speech { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; text-align: left; }
+.dialog .speech canvas { flex: none; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff3d6, #ffd9e6); }
+.dialog .speech .quote { position: relative; flex: 1; margin: 0; padding: 8px 12px; border-radius: 14px; background: #f4efff; color: #3a2f55; font-size: 15px; font-weight: 700; font-style: italic; }
+.dialog .speech .quote::before { content: ''; position: absolute; top: 50%; left: -7px; margin-top: -7px; border: 7px solid transparent; border-left: 0; border-right-color: #f4efff; }

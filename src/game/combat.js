@@ -1,6 +1,6 @@
 // Cannons choosing targets, firing, and shots hitting dragon segments.
 
-import { RULES, SLOTS } from './config.js';
+import { CRATE_SHOTS, RULES, SLOTS } from './config.js';
 import { isOnScreen, removeSegment, segmentDistance, segmentPosition } from './dragon.js';
 import { emit } from './events.js';
 import { lerp } from './util.js';
@@ -9,11 +9,12 @@ export function slotPosition(index) {
   return { x: (index + 0.5) / SLOTS.kinds.length, y: SLOTS.centerY };
 }
 
-/** A cannon whose crate is still on its way: it is ready after `arrivalTime` seconds. */
-export function createCannon(color, arrivalTime = 0) {
+/** A cannon with `shots` shots, whose crate is still on its way: it is ready after `arrivalTime` seconds. */
+export function createCannon(color, arrivalTime = 0, shots = CRATE_SHOTS.plain) {
   return {
     color,
-    shotsLeft: RULES.shotsPerCannon,
+    shots,
+    shotsLeft: shots,
     arrivalTimer: arrivalTime,
     cooldown: 0,
     recoil: 0,
@@ -29,7 +30,7 @@ export function updateCannons(game, dt) {
     if (!cannon) return;
     if (cannon.arrivalTimer > 0) {
       cannon.arrivalTimer -= dt;
-      if (cannon.arrivalTimer <= 0) emit(game, 'cannon-ready', { ...slotPosition(index), color: cannon.color });
+      if (cannon.arrivalTimer <= 0) emit(game, 'cannon-ready', { ...slotPosition(index), slotIndex: index, color: cannon.color });
       return;
     }
 
@@ -61,7 +62,8 @@ function fire(game, cannon, slotIndex) {
   cannon.shotsLeft -= 1;
   cannon.cooldown = RULES.fireInterval;
   cannon.recoil = RULES.recoilTime;
-  emit(game, 'shot', { slotIndex });
+  const aimAt = segmentPosition(target.dragon, target.dragon.segments.indexOf(target.segment));
+  emit(game, 'shot', { slotIndex, ...slotPosition(slotIndex), aimX: aimAt.x, aimY: aimAt.y });
 
   const from = slotPosition(slotIndex);
   game.shots.push({

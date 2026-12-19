@@ -54,7 +54,7 @@ function drawStackedCrate(ctx, layout, crate, isTop, { shakes, clock, showSymbol
   const shake = shakes.get(crate) ?? 0;
   const x = rect.x + (shake > 0 ? Math.sin(clock * 70) * SHAKE_PIXELS * shake : 0);
   // Covered crates only peek out below the crate above them, so they get no arrow and a shadow.
-  drawCrate(ctx, x, rect.y, rect.size, crate.color, isTop ? crate.direction : null, showSymbols);
+  drawCrate(ctx, x, rect.y, rect.size, crate, { direction: isTop ? crate.direction : null, showSymbol: showSymbols, showShots: isTop });
   if (!isTop) shadeCoveredCrate(ctx, x, rect.y, rect.size);
 }
 
@@ -83,7 +83,7 @@ export function drawFlyingCrates(ctx, layout, flyingCrates, showSymbols) {
     // Shrinks while it slides out, so it fits the lane.
     const scale = lerp(1, LANE_CRATE_SCALE, Math.min(1, distance / path.lengths[1]));
     const size = layout.board.cell * scale;
-    drawCrate(ctx, x - size / 2, y - size / 2, size, crate.color, crate.direction, showSymbols);
+    drawCrate(ctx, x - size / 2, y - size / 2, size, crate, { direction: crate.direction, showSymbol: showSymbols, showShots: true });
   }
 }
 

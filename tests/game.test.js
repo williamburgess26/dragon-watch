@@ -33,7 +33,7 @@ test('a free crate becomes a cannon in the first open slot', () => {
   assert.equal(tapCrate(game, free.col, free.row), 'launched');
   assert.ok(!game.grid[free.row][free.col].includes(free));
   assert.equal(game.slots[0].cannon.color, free.color);
-  assert.equal(game.slots[0].cannon.shotsLeft, RULES.shotsPerCannon);
+  assert.equal(game.slots[0].cannon.shotsLeft, free.shots);
 });
 
 test('with every open slot full, tapping a crate asks for more slots', () => {
@@ -55,7 +55,7 @@ test('a cannon only destroys segments of its own colour', () => {
   run(game, 20);
   const bursts = game.events.filter((event) => event.type === 'burst');
   assert.ok(bursts.every((event) => event.color === free.color));
-  assert.ok(game.destroyedSegments <= RULES.shotsPerCannon);
+  assert.ok(game.destroyedSegments <= free.shots);
 });
 
 test('freeing a crate, each shot and each hit are reported for sounds', () => {

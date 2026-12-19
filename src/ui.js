@@ -1,5 +1,7 @@
 // HTML overlays on top of the canvas: dialogs (pause, level intro, level complete,
-// level lost), toasts and the update banner.
+// level lost, with the princess saying her line), toasts and the update banner.
+
+import { drawPrincess } from './render/princess-art.js';
 
 const TOAST_TIME_MS = 1100;
 const TOAST_GAP_MS = 180; // lets one toast fade before the next appears
@@ -8,6 +10,7 @@ const COUNT_UP_MS = 800;
 const MAX_WAITING_TOASTS = 2; // older ones are dropped so messages never lag far behind
 const STAR_POINTS = '12,1.5 15.1,8.3 22.5,9 16.9,14 18.5,21.3 12,17.6 5.5,21.3 7.1,14 1.5,9 8.9,8.3';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const PORTRAIT_SIZE = 64; // CSS pixels
 
 export function createUi({ overlay, card, toast, banner }) {
   const waitingToasts = [];
@@ -22,11 +25,12 @@ export function createUi({ overlay, card, toast, banner }) {
    * pictures: optional elements, such as rewards, that pop in under the title
    * steps: optional numbered lines of instructions, such as How to play
    */
-  function showDialog({ title, message, buttons, stars, details = [], tip, pictures = [], steps = [] }) {
+  function showDialog({ title, message, buttons, stars, speech, details = [], tip, pictures = [], steps = [] }) {
     const heading = createText('h2', title);
     const parts = [heading];
     if (stars) parts.push(createStarRow(stars.earned, stars.max));
     if (pictures.length) parts.push(createPictureRow(pictures));
+    if (speech) parts.push(createSpeech(speech));
     if (message) parts.push(createText('p', message));
     if (details.length) parts.push(createDetails(details));
     if (steps.length) parts.push(createSteps(steps));
@@ -127,6 +131,23 @@ function createPictureRow(pictures) {
   row.className = 'reward-pictures';
   pictures.forEach((picture, index) => picture.style.setProperty('--pop-index', index));
   row.append(...pictures);
+  return row;
+}
+
+/** The princess, drawn in the mood given, saying her line in a bubble beside her. */
+function createSpeech({ mood, text }) {
+  const row = document.createElement('div');
+  row.className = 'speech';
+  const portrait = document.createElement('canvas');
+  portrait.width = PORTRAIT_SIZE * 2;
+  portrait.height = PORTRAIT_SIZE * 2;
+  portrait.setAttribute('aria-hidden', 'true');
+  const ctx = portrait.getContext('2d');
+  ctx.scale(2, 2);
+  drawPrincess(ctx, PORTRAIT_SIZE / 2, PORTRAIT_SIZE * 0.62, PORTRAIT_SIZE * 0.34, { mood });
+  const quote = createText('p', `“${text}”`);
+  quote.className = 'quote';
+  row.append(portrait, quote);
   return row;
 }
 

@@ -1,9 +1,9 @@
 // The cannon bar: sockets, locked and VIP slots, cannons and their shot counts.
 
-import { COLORS, RULES } from '../game/config.js';
+import { RULES } from '../game/config.js';
 import { slotCenter } from './layout.js';
-import { circle, ellipse, roundRect, text } from './shapes.js';
-import { drawColorSymbol } from './symbols.js';
+import { drawCannon, drawCannonballs, STRAIGHT_UP } from './cannon-art.js';
+import { circle, roundRect, text } from './shapes.js';
 
 const PALETTE = {
   bar: '#3a3f6e',
@@ -17,19 +17,15 @@ const PALETTE = {
   pricePill: '#1d2045',
   coin: '#ffc23d',
   coinEdge: '#c98a0f',
-  cannonBase: '#1d2045',
   jamShade: '#1d2045a0',
   jamBadge: '#ff4d6d',
   waitShade: '#2a2e5580',
   waitBubble: '#fff8ec',
   waitInk: '#3a3f6e',
-  symbol: '#ffffffd9',
-  symbolEdge: '#00000040',
 };
 
-const RECOIL_DISTANCE = 30; // pixels per second of recoil time
-
-export function drawCannonBar(ctx, layout, slots, showSymbols) {
+/** `aims` maps a slot to the angle its cannon points at, from the effects. */
+export function drawCannonBar(ctx, layout, slots, { showSymbols, aims }) {
   const { top, height, radius } = layout.slotBar;
   ctx.fillStyle = PALETTE.bar;
   ctx.fillRect(0, top, layout.width, height);
@@ -48,11 +44,10 @@ export function drawCannonBar(ctx, layout, slots, showSymbols) {
 
     const cannon = slot.cannon;
     if (cannon && cannon.arrivalTimer <= 0) {
-      drawCannon(ctx, x, y, radius * 0.95, cannon, showSymbols);
+      drawCannon(ctx, x, y, radius * 0.92, cannon, { angle: aims.get(index)?.angle ?? STRAIGHT_UP, showSymbol: showSymbols });
       if (cannon.jamTimer > 0) drawJam(ctx, x, y, radius);
       else if (cannon.isWaiting) drawWaiting(ctx, x, y, radius);
-      circle(ctx, x - 12, y + radius + 7, 4, { fill: COLORS[cannon.color].fill });
-      text(ctx, `×${cannon.shotsLeft}`, x + 5, y + radius + 7, { size: 12, color: '#fff' });
+      drawCannonballs(ctx, x, y + radius + 7, cannon);
     }
   });
 }
@@ -100,19 +95,4 @@ function drawWaiting(ctx, x, y, radius) {
     stroke: PALETTE.waitInk,
   });
   for (let i = -1; i <= 1; i++) circle(ctx, bubbleX + i * radius * 0.2, bubbleY, radius * 0.06, { fill: PALETTE.waitInk });
-}
-
-function drawCannon(ctx, x, y, size, cannon, showSymbol) {
-  const { fill, shade } = COLORS[cannon.color];
-  const kick = cannon.recoil * RECOIL_DISTANCE;
-  ellipse(ctx, x, y + size * 0.55, size * 0.8, size * 0.32, { fill: PALETTE.cannonBase });
-  roundRect(ctx, x - size * 0.32, y - size * 1.05 + kick, size * 0.64, size * 0.95, size * 0.2, { fill, stroke: shade });
-  roundRect(ctx, x - size * 0.4, y - size * 1.12 + kick, size * 0.8, size * 0.26, size * 0.12, { fill: shade });
-  circle(ctx, x, y + size * 0.05, size * 0.62, { fill, stroke: shade });
-  if (showSymbol) {
-    const style = { fill: PALETTE.symbol, stroke: PALETTE.symbolEdge, lineWidth: 1 };
-    drawColorSymbol(ctx, cannon.color, x, y + size * 0.05, size * 0.3, style);
-  } else {
-    circle(ctx, x - size * 0.2, y - size * 0.12, size * 0.16, { fill: '#ffffff88' });
-  }
 }

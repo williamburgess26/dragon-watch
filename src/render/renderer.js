@@ -2,10 +2,11 @@
 
 import { COLORS, DRAGON } from '../game/config.js';
 import { progress } from '../game/game.js';
+import { hitCry, winCry } from '../game/speech.js';
 import { drawBoard, drawFlyingCrates } from './board-view.js';
 import { drawBoosters } from './boosters-view.js';
 import { drawHud } from './hud.js';
-import { drawFlyingCoins, drawParticles, drawRings } from './juice.js';
+import { drawFlyingCoins, drawParticles, drawRings, drawSmoke } from './juice.js';
 import { computeLayout, toScreen } from './layout.js';
 import { drawCannonBar } from './panel.js';
 import { drawField } from './ground.js';
@@ -40,7 +41,7 @@ export function createRenderer(canvas) {
     ctx.clip();
     const { girl } = game.plaza;
     drawField(ctx, layout, game.plaza);
-    drawGirl(ctx, layout, { girl, hearts: game.hearts, flash: effects.flash, showHelp: game.status === 'playing' });
+    drawGirl(ctx, layout, { girl, hearts: game.hearts, flash: effects.flash, clock, ...princessState(game, effects) });
     for (const dragon of game.dragons) {
       drawDragon(ctx, layout, dragon, { girl, clock, isFrozen: game.freezeTimer > 0, showSymbols });
     }
@@ -48,11 +49,12 @@ export function createRenderer(canvas) {
     ctx.restore();
 
     drawBoosters(ctx, layout, game);
-    drawCannonBar(ctx, layout, game.slots, showSymbols);
+    drawCannonBar(ctx, layout, game.slots, { showSymbols, aims: effects.aims });
     const { shakes, blockers } = effects;
     drawBoard(ctx, layout, game.grid, { shakes, blockers, hintCrate: game.hintCrate, clock, showSymbols });
     drawShots(game.shots);
     drawFlyingCrates(ctx, layout, game.flyingCrates, showSymbols);
+    drawSmoke(ctx, layout, effects.smoke);
     drawParticles(ctx, layout, effects.particles);
     drawRings(ctx, layout, effects.rings);
     const { coinPulse } = effects;
@@ -65,9 +67,18 @@ export function createRenderer(canvas) {
     const radius = DRAGON.segmentRadius * layout.scale * 0.45;
     for (const shot of shots) {
       const { x, y } = toScreen(layout, shot);
-      circle(ctx, x, y, radius, { fill: COLORS[shot.color].fill, stroke: '#fff' });
+      circle(ctx, x, y, radius, { fill: COLORS[shot.color].fill, stroke: '#2b2145', lineWidth: 2 });
+      circle(ctx, x - radius * 0.35, y - radius * 0.35, radius * 0.3, { fill: '#ffffffb3' });
     }
   }
 
   return { resize, draw, getLayout: () => layout };
+}
+
+/** How the princess looks and what she says: cheering once the dragons are gone, sad when lost. */
+function princessState(game, effects) {
+  if (game.status === 'won' || game.winTimer > 0) return { mood: 'happy', speech: winCry(game.level) };
+  if (game.status === 'lost') return { mood: 'sad', speech: effects.speech?.text ?? hitCry(0, game.level) };
+  const isScared = effects.flash > 0 || game.hearts === 1;
+  return { mood: isScared ? 'scared' : 'worried', speech: effects.speech?.text ?? 'Help!' };
 }

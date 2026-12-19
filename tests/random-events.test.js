@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCannon } from '../src/game/combat.js';
-import { RANDOM_EVENTS, RULES } from '../src/game/config.js';
+import { CRATE_SHOTS, RANDOM_EVENTS, RULES } from '../src/game/config.js';
 import { isOnScreen, segmentPosition } from '../src/game/dragon.js';
 import { createGame, tapSlot, update } from '../src/game/game.js';
 import { iceDragon, jamCannon } from '../src/game/random-events.js';
@@ -67,7 +67,7 @@ test('tapping a jammed cannon fixes it straight away', () => {
   tapSlot(game, 0);
   assert.equal(cannon.jamTimer, 0);
   update(game, FRAME);
-  assert.ok(cannon.shotsLeft < RULES.shotsPerCannon, 'it fires on the next frame');
+  assert.ok(cannon.shotsLeft < CRATE_SHOTS.plain, 'it fires on the next frame');
 });
 
 test('ice storms, jams and fixes are reported for sounds', () => {
