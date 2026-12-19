@@ -6,12 +6,14 @@ const PATHS = DRAGON_PATHS.map(buildPath);
 /**
  * A dragon is a head moving along a path, followed by a chain of coloured segments.
  * `head` is the head's distance along the path. Segment 0 is right behind the head.
+ * Each segment sits one spacing behind the one ahead, plus `gapAhead`: room left by
+ * a destroyed segment that is still closing.
  */
 export function createDragon(index, colors) {
   return {
     path: dragonPath(index),
     head: DRAGON.startDistances[index],
-    segments: colors.map((color) => ({ color, targeted: false })),
+    segments: colors.map(createSegment),
     fireTimer: 0,
     iceTimer: 0, // seconds left frozen solid by an ice storm: no moving, no being shot
     isNear: false, // inside the warning distance of the girl
@@ -29,8 +31,46 @@ export function headPosition(dragon) {
   return pointAlongPath(dragon.path, dragon.head);
 }
 
+export function createSegment(color) {
+  return { color, targeted: false, gapAhead: 0 };
+}
+
 export function segmentDistance(dragon, index) {
-  return dragon.head - (index + 1) * DRAGON.segmentSpacing;
+  let distance = dragon.head;
+  for (let i = 0; i <= index; i++) distance -= DRAGON.segmentSpacing + dragon.segments[i].gapAhead;
+  return distance;
+}
+
+/** Every segment's distance along the path, head end first, worked out in one pass. */
+export function segmentDistances(dragon) {
+  let distance = dragon.head;
+  return dragon.segments.map((segment) => (distance -= DRAGON.segmentSpacing + segment.gapAhead));
+}
+
+/**
+ * Takes a segment out. The segments behind it stay where they are, so it leaves a gap,
+ * which closes by pulling the head and every segment in front of the gap back (see closeGaps).
+ */
+export function removeSegment(dragon, index) {
+  const [segment] = dragon.segments.splice(index, 1);
+  const behind = dragon.segments[index];
+  if (behind) behind.gapAhead += DRAGON.segmentSpacing + segment.gapAhead;
+  return segment;
+}
+
+/** Closes gaps at DRAGON.pullBackSpeed: the head end moves back while the segments behind each gap stay put. */
+export function closeGaps(dragon, dt) {
+  const step = DRAGON.pullBackSpeed * dt;
+  for (const segment of dragon.segments) {
+    const closing = Math.min(segment.gapAhead, step);
+    segment.gapAhead -= closing;
+    dragon.head -= closing;
+  }
+}
+
+/** True while a hit is still pulling the dragon back. */
+export function isPullingBack(dragon) {
+  return dragon.segments.some((segment) => segment.gapAhead > 0);
 }
 
 export function segmentPosition(dragon, index) {

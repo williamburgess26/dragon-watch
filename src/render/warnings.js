@@ -1,10 +1,10 @@
 // Looking ahead: the colours each dragon still has off-screen, shown by the side it comes
 // in from, and a red pulse round the plaza while a dragon is close to the girl.
 
-import { COLORS, HINTS } from '../game/config.js';
+import { HINTS } from '../game/config.js';
 import { dangerAmount, upcomingColors } from '../game/dragon.js';
-import { circle, roundRect } from './shapes.js';
-import { drawColorSymbol } from './symbols.js';
+import { drawScale } from './dragon-art.js';
+import { roundRect } from './shapes.js';
 
 const PALETTE = { strip: '#2b2f55b3', danger: '#ff2d4a' };
 
@@ -12,6 +12,8 @@ const STRIP_TOP = 86; // pixels: below the pause button and the coin counter
 const STRIP_EDGE = 8; // gap from the side of the screen
 const DOT_RADIUS = 7;
 const DOT_GAP = 4;
+const SCALE_RADIUS = 6.2; // a mini dragon scale, point up, for each colour
+const SCALE_DROP = 1.2; // pixels down, so the pointed scale looks centred
 const DANGER_PULSE_SPEED = 9; // radians per second
 const DANGER_EDGE = 26; // pixels the red glow reaches in from each side
 
@@ -31,8 +33,7 @@ export function drawUpcoming(ctx, layout, dragons, showSymbols) {
       const slot = isLeft ? i : colors.length - 1 - i;
       const x = left + DOT_GAP + DOT_RADIUS + slot * step;
       const y = STRIP_TOP + DOT_GAP + DOT_RADIUS;
-      circle(ctx, x, y, DOT_RADIUS, { fill: COLORS[color].fill, stroke: '#fff', lineWidth: 1.5 });
-      if (showSymbols) drawColorSymbol(ctx, color, x, y, DOT_RADIUS * 0.5, { fill: '#ffffffd9' });
+      drawScale(ctx, x, y + SCALE_DROP, SCALE_RADIUS, -Math.PI / 2, color, { showSymbol: showSymbols });
     });
   });
 }

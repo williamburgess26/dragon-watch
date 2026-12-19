@@ -7,7 +7,7 @@ import { canLeave, findBlockingCrate, removeTopCrate, topCrate } from './board.j
 import { useBooster } from './boosters.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
 import { crateRoute, routeTime } from './crate-route.js';
-import { createDragon, dangerAmount, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
+import { closeGaps, createDragon, dangerAmount, hasReachedGirl, headPosition, isDefeated } from './dragon.js';
 import { emit } from './events.js';
 import { noteActivity, updateHint } from './hints.js';
 import { createLevel } from './level.js';
@@ -136,6 +136,7 @@ function updateDragons(game, dt) {
   game.freezeTimer = Math.max(0, game.freezeTimer - dt);
   for (const dragon of game.dragons) {
     dragon.fireTimer = Math.max(0, dragon.fireTimer - dt);
+    closeGaps(dragon, dt);
     if (isDefeated(dragon)) {
       dragon.head -= DRAGON.retreatSpeed * dt;
       dragon.opacity = Math.max(0, dragon.opacity - DRAGON.fadeSpeed * dt);

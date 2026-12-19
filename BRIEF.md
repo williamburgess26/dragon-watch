@@ -78,7 +78,7 @@ src/game/           rules, no DOM
   crate-route.js    a freed crate's trip: out along its arrow, clockwise round the lane, up into its slot
   level.js          builds the crate pile (always solvable)
   path.js           distance-along-a-path maths
-  dragon.js         dragon and segment positions, colours still to come, how close to the girl
+  dragon.js         dragon and segment positions, the gaps hits leave closing, colours still to come, how close to the girl
   combat.js         cannons, targeting, shots, hits
   boosters.js       extra slot, shuffle, freeze, clear a colour
   random-events.js  ice storms and jammed cannons during a level
@@ -104,6 +104,8 @@ src/render/         drawing only
   layout.js         screen layout and tap hit-testing
   shapes.js         canvas primitives
   scene.js          plaza, girl, dragons, fire
+  dragon-art.js     body scales in the match colours, and the tail tip
+  dragon-head.js    the dragon head: horns, frill, brow, slit-pupil eye, fangs; squints while pulled back
   symbols.js        a shape for each colour (colour-blind help)
   warnings.js       upcoming colours for each dragon, red glow when one is close
   panel.js          cannon bar and cannons
@@ -137,13 +139,13 @@ tests/              node:test tests for the rules and the offline file list
 - **Difficulty curve (`DIFFICULTY` in `config.js`):** dragon speed and crate count rise each level, then level off (speed by about level 14, crates by level 8), so late levels stay fair.
   - Every 10th level is a **boss**: faster dragons and 6 more crates, with a Boss badge on the map and a warning on the intro.
   - The 5th of each ten is a **breather**: slower dragons and 9 fewer crates.
-  - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a few late levels, which is the intended challenge.
+  - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a few late levels (2 of 30), which is the intended challenge. Because hits pull the dragons back, these two bots set the speeds: about 4 times the old speeds early, rising to 5 times.
 - **When a crate leaves:** it takes the first free open socket and becomes a cannon with 3 shots once it arrives. It slides along its arrow (diagonals too) until it meets the lane round the pile, always goes clockwise round the lane to the point under its socket, then rises into it (`crateRoute`). A trip takes `ROUTE.minTime` plus its length over `ROUTE.speed`, at most `ROUTE.maxTime` (0.3 to 0.9 s), and the cannon starts firing when the crate lands. Crates on the lane pass over each other.
 - **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
 - **Blocked crate:** it shakes, and the first crate in its way gets a red outline for a moment.
-- **Dragons:** each dragon is a head plus a chain of coloured segments. Only segments that are on screen can be targeted.
+- **Dragons:** each dragon is a head plus a chain of coloured segments, drawn as overlapping dragon scales with a spade tail tip. Only segments that are on screen can be targeted.
 - **Firing:** cannons fire automatically at the on-screen segment of their colour that is closest to the girl. The target is reserved when fired at.
-- **Hits:** a hit removes the segment and the chain closes up. The player gets +1 coin.
+- **Hits:** a hit removes the segment and the player gets +1 coin. The segments behind it stay where they are, and the head end (the head and every segment in front of the gap) slides back one space to close the gap, at `DRAGON.pullBackSpeed` (`removeSegment`, `closeGaps`). Each segment keeps the gap still closing in front of it as `gapAhead`. Hits stack, removing the last segment pulls nothing, and the head squints while it is pulled back. Clear a colour pulls back the same way for each segment it removes. So the dragons are a conveyor: the player has to keep up with the segments coming in.
 - **Empty cannons:** a cannon with 0 shots leaves its socket.
 - **Clogging:** a cannon whose colour isn't on screen waits and blocks its socket. This is the core tension. A waiting cannon is dimmed with a "..." bubble.
 - **Danger warning:** once a dragon's head is within `DANGER.warningDistance` of the girl, the plaza's sides pulse red (stronger as it gets closer) and a warning sound plays once per approach.
@@ -185,7 +187,7 @@ tests/              node:test tests for the rules and the offline file list
 - Rounded cartoon shapes drawn in code, with no image assets and the Fredoka font.
 - Colours:
   - sky-to-sand plaza
-  - indigo dragons with orange horns
+  - slate-blue dragon heads with gold horns, and bodies of scales in the match colours
   - girl in a teal dress
   - slate cannon bar and lilac board
   - crates in coral, teal, sun yellow, violet, leaf green and sky blue
@@ -242,6 +244,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 5. **Map and meta (done):** upward map with themed chapters, unlock animation, a big Play button, star chests, reward animations and countdown, owned counts in the shop, iPad side scenery (towers, dunes and clouds either side of the game in the Home Screen app).
 6. **Housekeeping (done):** How to play (six numbered steps) and the version in Settings, and carrying on a level after the app was closed partway through.
 7. **Crates (done):** crates are toy blocks with strong outlines and bevels (William chose these over wooden crates), and the white rim on raised crates is gone because the outline does its job. A freed crate goes out to the edge, then clockwise round a lane with a faint rail to its slot (always clockwise, decided). Far trips take longer, from 0.3 to 0.9 s (decided); the board is about 9% smaller to fit the lane, and the playtest bot still wins levels 1–30 with as many hearts left as before.
+8. **Dragons (done):** a new head (long skull, heavy brow, swept-back horns, spiky frill, slit-pupil eye, fangs, whisker), segments drawn as dragon scales (also in the coming-next strip), and a hit pulls the head end back one space (decided: a full space, Clear a colour pulls back too, one slate-blue head colour for both dragons). Dragon speeds were retuned with the playtest bots to keep the same challenge.
 
 ## Acceptance checks
 

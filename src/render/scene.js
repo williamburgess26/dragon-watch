@@ -1,10 +1,12 @@
 // The plaza: background, the girl, the dragons and their fire.
 
-import { COLORS, DRAGON, GIRL } from '../game/config.js';
-import { headPosition, segmentPosition } from '../game/dragon.js';
+import { DRAGON, GIRL } from '../game/config.js';
+import { headPosition, isPullingBack, segmentDistances } from '../game/dragon.js';
+import { pointAlongPath } from '../game/path.js';
+import { drawScale, drawTailTip } from './dragon-art.js';
+import { drawDragonHead } from './dragon-head.js';
 import { toScreen } from './layout.js';
 import { circle, ellipse, heart, polygon, roundRect, text } from './shapes.js';
-import { drawColorSymbol } from './symbols.js';
 
 const PALETTE = {
   sky: '#a6dcea',
@@ -22,17 +24,14 @@ const PALETTE = {
   ink: '#2b1f3a',
   heartFull: '#ff4d6d',
   heartEmpty: '#9a93b5',
-  dragonSkin: '#3b4a8f',
-  dragonSnout: '#5a6bc0',
-  dragonLine: '#262f63',
-  hornLight: '#ffb547',
-  hornDark: '#f0952e',
   fireHot: '#ffd23f',
   fireWarm: '#ff7a2f',
   frost: '#d6f1ffb0',
   ice: '#c4ecff9c', // an ice storm: a see-through block, so the colour still shows for planning
   iceShine: '#ffffff',
 };
+
+const HEAD_SIZE = 1.2; // the head's size, as a share of a scale's radius
 
 export function drawField(ctx, layout) {
   const { width, fieldHeight: height } = layout;
@@ -56,7 +55,6 @@ export function drawField(ctx, layout) {
   for (let x = 0; x < width; x += 28) ctx.fillRect(x + 2, height - 8, 24, 3);
 }
 
-const SYMBOL_STYLE = { fill: '#ffffffd9', stroke: '#00000040', lineWidth: 1 };
 
 export function drawGirl(ctx, layout, { hearts, flash, showHelp }) {
   const { x, y } = toScreen(layout, GIRL);
@@ -104,25 +102,25 @@ function drawHair(ctx, x, y, u) {
 export function drawDragon(ctx, layout, dragon, { clock, isFrozen, showSymbols }) {
   if (dragon.opacity <= 0) return;
   const radius = DRAGON.segmentRadius * layout.scale;
+  const isIced = dragon.iceTimer > 0;
+  const coating = !isIced && isFrozen ? PALETTE.frost : null;
+  const distances = segmentDistances(dragon);
 
   ctx.globalAlpha = dragon.opacity;
-  // Draw from the tail forward so the head ends up on top.
+  // Draw from the tail forward, so each scale overlaps the one behind it and the head ends up on top.
   for (let i = dragon.segments.length - 1; i >= 0; i--) {
-    const point = toScreen(layout, segmentPosition(dragon, i));
-    if (point.x < -radius * 2 || point.x > layout.width + radius * 2 || point.y < -radius * 2) continue;
-    const { fill, shade } = COLORS[dragon.segments[i].color];
-    circle(ctx, point.x, point.y, radius, { fill, stroke: shade });
-    if (showSymbols) drawColorSymbol(ctx, dragon.segments[i].color, point.x, point.y, radius * 0.42, SYMBOL_STYLE);
-    else circle(ctx, point.x - radius * 0.3, point.y - radius * 0.35, radius * 0.28, { fill: '#ffffff88' });
-    if (dragon.iceTimer > 0) drawIceBlock(ctx, point.x, point.y, radius);
-    else if (isFrozen) circle(ctx, point.x, point.y, radius, { fill: PALETTE.frost, stroke: '#fff' });
+    const at = pointAlongPath(dragon.path, distances[i]);
+    const point = toScreen(layout, at);
+    if (point.x < -radius * 3 || point.x > layout.width + radius * 3 || point.y < -radius * 3) continue;
+    if (i === dragon.segments.length - 1) drawTailTip(ctx, point.x, point.y, radius, at.angle);
+    drawScale(ctx, point.x, point.y, radius, at.angle, dragon.segments[i].color, { showSymbol: showSymbols, coating });
+    if (isIced) drawIceBlock(ctx, point.x, point.y, radius);
   }
   const head = headPosition(dragon);
   const headPoint = toScreen(layout, head);
-  drawDragonHead(ctx, headPoint.x, headPoint.y, head.angle, radius * 1.15);
-  if (dragon.iceTimer > 0 || isFrozen) {
-    const coating = dragon.iceTimer > 0 ? PALETTE.ice : PALETTE.frost;
-    ellipse(ctx, headPoint.x, headPoint.y, radius * 1.6, radius * 1.3, { fill: coating });
+  drawDragonHead(ctx, headPoint.x, headPoint.y, head.angle, radius * HEAD_SIZE, isPullingBack(dragon));
+  if (isIced || isFrozen) {
+    ellipse(ctx, headPoint.x, headPoint.y, radius * 1.8, radius * 1.4, { fill: isIced ? PALETTE.ice : PALETTE.frost });
   }
   ctx.globalAlpha = 1;
 
@@ -134,28 +132,6 @@ function drawIceBlock(ctx, x, y, radius) {
   const size = radius * 2.1;
   roundRect(ctx, x - size / 2, y - size / 2, size, size, radius * 0.45, { fill: PALETTE.ice, stroke: PALETTE.iceShine });
   polygon(ctx, [[x - radius * 0.6, y - radius * 0.2], [x - radius * 0.2, y - radius * 0.65], [x - radius * 0.05, y - radius * 0.5], [x - radius * 0.45, y - radius * 0.05]], { fill: PALETTE.iceShine });
-}
-
-function drawDragonHead(ctx, x, y, angle, size) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  if (Math.cos(angle) < 0) ctx.scale(1, -1); // keep the eye on top when heading left
-
-  const line = { stroke: PALETTE.dragonLine, lineWidth: 2.5 };
-  polygon(ctx, [[-size * 0.5, -size * 0.8], [-size * 1.4, -size * 1.65], [-size * 0.05, -size * 0.95]], { fill: PALETTE.hornLight });
-  polygon(ctx, [[-size * 0.95, -size * 0.55], [-size * 1.9, -size * 1.05], [-size * 0.5, -size * 0.85]], { fill: PALETTE.hornDark });
-  ellipse(ctx, 0, 0, size * 1.35, size * 1.05, { fill: PALETTE.dragonSkin, ...line });
-  ellipse(ctx, size, size * 0.25, size * 0.85, size * 0.6, { fill: PALETTE.dragonSnout, ...line });
-  for (let i = 0; i < 3; i++) {
-    const left = size * (0.75 + i * 0.28);
-    polygon(ctx, [[left, size * 0.72], [left + size * 0.14, size * 0.98], [left + size * 0.28, size * 0.72]], { fill: '#fff' });
-  }
-  circle(ctx, size * 1.55, size * 0.05, size * 0.1, { fill: PALETTE.ink });
-  circle(ctx, size * 0.2, -size * 0.35, size * 0.38, { fill: '#fff', stroke: PALETTE.dragonLine });
-  circle(ctx, size * 0.32, -size * 0.3, size * 0.18, { fill: PALETTE.ink });
-  circle(ctx, size * 0.38, -size * 0.38, size * 0.06, { fill: '#fff' });
-  ctx.restore();
 }
 
 function drawFireBreath(ctx, layout, dragon, clock, radius) {

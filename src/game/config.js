@@ -48,9 +48,8 @@ export const SLOTS = {
   centerY: FIELD.height + 0.07, // where cannons sit, measured from the top of the field
 };
 
-// A tapped crate's trip to its slot: out along its arrow to a lane round the pile, clockwise round
-// the lane to below its slot, then up. Lane gaps and rise in cells. A trip takes minTime plus its
-// length over speed (cells per second), at most maxTime.
+// A freed crate's trip: along its arrow to a lane round the pile, clockwise to below its slot, then up.
+// Gaps and rise in cells. A trip takes minTime plus its length over speed (cells/s), at most maxTime.
 export const ROUTE = { laneGap: 0.3, topLaneGap: 0.7, rise: 1.2, speed: 60, minTime: 0.3, maxTime: 0.9 };
 export const RULES = {
   shotsPerCannon: 3,
@@ -153,6 +152,7 @@ export const DRAGON = {
   segmentRadius: 0.034,
   reachMargin: 0.03, // how close to the end of its path the head must get to attack
   knockback: 0.35,
+  pullBackSpeed: 0.35, // how fast the head end slides back to close the gap a hit leaves
   fireDuration: 0.9,
   retreatSpeed: 0.4,
   fadeSpeed: 1.5,
@@ -163,9 +163,9 @@ export const DRAGON = {
 // fair. Every 10th level is a boss (faster, more crates) and the 5th of each ten a
 // breather (slower, fewer crates).
 export const DIFFICULTY = {
-  startSpeed: 0.0132,
-  speedStep: 0.0006, // added per level
-  maxSpeed: 0.021,
+  startSpeed: 0.053,
+  speedStep: 0.004, // added per level
+  maxSpeed: 0.105,
   startCrates: 33,
   cratesStep: 3,
   maxCrates: 54,

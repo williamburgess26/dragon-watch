@@ -3,7 +3,7 @@
 
 import { BOOSTERS, COLORS, RULES } from './config.js';
 import { allCrates, createGrid, isClearable, removeCratesWhere } from './board.js';
-import { isOnScreen, segmentDistance, segmentPosition } from './dragon.js';
+import { isOnScreen, removeSegment, segmentDistance, segmentPosition } from './dragon.js';
 import { emit } from './events.js';
 import { noteActivity } from './hints.js';
 import { placeCrates } from './level.js';
@@ -118,7 +118,6 @@ function removeSegments(game, color, count) {
     const position = segmentPosition(dragon, index);
     if (isOnScreen(position)) emit(game, 'burst', { ...position, color });
   }
-  const removed = new Set(matches.map(({ segment }) => segment));
-  for (const dragon of game.dragons) dragon.segments = dragon.segments.filter((segment) => !removed.has(segment));
+  for (const { dragon, segment } of matches) removeSegment(dragon, dragon.segments.indexOf(segment));
   game.destroyedSegments += matches.length;
 }

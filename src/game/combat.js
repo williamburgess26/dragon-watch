@@ -1,7 +1,7 @@
 // Cannons choosing targets, firing, and shots hitting dragon segments.
 
 import { RULES, SLOTS } from './config.js';
-import { isOnScreen, segmentDistance, segmentPosition } from './dragon.js';
+import { isOnScreen, removeSegment, segmentDistance, segmentPosition } from './dragon.js';
 import { emit } from './events.js';
 import { lerp } from './util.js';
 
@@ -112,7 +112,7 @@ export function updateShots(game, dt) {
 }
 
 function destroySegment(game, dragon, index, position) {
-  const [segment] = dragon.segments.splice(index, 1); // the chain closes up behind it
+  const segment = removeSegment(dragon, index); // the head end is pulled back to close the gap
   game.destroyedSegments += 1;
   game.coins += RULES.coinsPerSegment;
   game.coinsEarned += RULES.coinsPerSegment;

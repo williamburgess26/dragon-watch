@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGrid, findBlockingCrate } from '../src/game/board.js';
 import { createCannon } from '../src/game/combat.js';
 import { HINTS, RULES } from '../src/game/config.js';
-import { dangerAmount, isOnScreen, segmentPosition, upcomingColors } from '../src/game/dragon.js';
+import { createSegment, dangerAmount, isOnScreen, segmentPosition, upcomingColors } from '../src/game/dragon.js';
 import { createGame, tapCrate, update } from '../src/game/game.js';
 import { findHintCrate } from '../src/game/hints.js';
 import { createRandom } from '../src/game/util.js';
@@ -23,7 +23,7 @@ function stillGame(grid, colors) {
   game.freezeTimer = Infinity;
   const [dragon, other] = game.dragons;
   other.segments = [];
-  dragon.segments = colors.map((color) => ({ color, targeted: false }));
+  dragon.segments = colors.map(createSegment);
   dragon.head = dragon.path.total * 0.7; // well inside the plaza, short of the girl
   return game;
 }

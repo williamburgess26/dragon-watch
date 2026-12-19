@@ -92,6 +92,7 @@ test('an iced dragon stops, cannot be shot, and thaws after the ice storm', () =
   assert.equal(dragon.head, head, 'it does not move');
   assert.equal(dragon.segments.length, segmentsBefore, 'nothing hits it');
 
+  for (const slot of game.slots) slot.cannon = null; // so a hit can't pull it back
   for (let t = 0; t < 0.5; t += FRAME) update(game, FRAME);
   assert.equal(dragon.iceTimer, 0);
   assert.ok(dragon.head > head, 'it moves again once thawed');
