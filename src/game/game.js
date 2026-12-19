@@ -2,7 +2,7 @@
 // Plain data in, plain data out: no DOM, no canvas, no timers.
 // The UI calls the actions and `update`, then reads `game.events` (see events.js).
 
-import { DRAGON, HINTS, RULES, SLOTS, STARS, levelSeed } from './config.js';
+import { DRAGON, HINTS, PLAZA, RULES, SLOTS, STARS, levelSeed } from './config.js';
 import { canLeave, findBlockingCrate, removeTopCrate, topCrate } from './board.js';
 import { useBooster } from './boosters.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
@@ -34,7 +34,7 @@ export function createGame(levelNumber, coins, options = {}) {
     boosterStock: { ...boosterStock }, // owned boosters, used before paying coins
     coinsEarned: 0, // from hits and the win bonus, shown on the level-complete screen
     stars: 0, // set on a win
-    dragonSpeed: level.settings.dragonSpeed,
+    dragonSpeed: level.settings.dragonSpeed * (plaza.paths.length > 1 ? PLAZA.twoDragonSpeed : 1),
     grid: level.grid,
     pileSettings: level.settings, // kept so the shuffle booster can rebuild the pile the same way
     freezeTimer: 0, // seconds the dragons stay frozen (freeze booster)
@@ -143,10 +143,6 @@ function updateDragons(game, dt) {
     if (isDefeated(dragon)) {
       dragon.head -= DRAGON.retreatSpeed * dt;
       dragon.opacity = Math.max(0, dragon.opacity - DRAGON.fadeSpeed * dt);
-      continue;
-    }
-    if (dragon.iceTimer > 0) {
-      dragon.iceTimer = Math.max(0, dragon.iceTimer - dt);
       continue;
     }
     if (isFrozen) continue;

@@ -27,8 +27,9 @@ test('a player who is already further along still sees the tips, one per level',
 });
 
 test('event tips come once, the first time their event happens', () => {
-  assert.equal(eventTip('ice-storm', []).id, 'ice-storm');
-  assert.equal(eventTip('ice-storm', ['ice-storm']), null);
+  assert.equal(eventTip('jam', []).id, 'jam');
+  assert.equal(eventTip('jam', ['jam']), null);
+  assert.equal(eventTip('ice-storm', []), null, 'ice storms are gone');
   assert.equal(eventTip('shot', []), null, 'ordinary events have no tip');
 });
 

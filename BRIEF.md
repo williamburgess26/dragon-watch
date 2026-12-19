@@ -84,7 +84,7 @@ src/game/           rules, no DOM
   dragon.js         dragon and segment positions, the gaps hits leave closing, colours still to come, how close to the girl
   combat.js         cannons, targeting, shots, hits
   boosters.js       extra slot, shuffle, freeze, clear a colour
-  random-events.js  ice storms and jammed cannons during a level
+  random-events.js  jammed cannons during a level
   events.js         emit(): how game code reports what happened
   hints.js          the idle hint: which crate is a good move right now
   tips.js           "New!" tips: which to show on a level intro or the first time an event happens
@@ -147,8 +147,9 @@ tests/              node:test tests for the rules and the offline file list
 - **Difficulty curve (`DIFFICULTY` in `config.js`):** dragon speed and crate count rise each level, then level off (speed by about level 14, crates by level 8), so late levels stay fair.
   - Every 10th level is a **boss**: faster dragons and 6 more crates, with a Boss badge on the map and a warning on the intro.
   - The 5th of each ten is a **breather**: slower dragons and 9 fewer crates.
-  - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a few late levels (2 of 30), which is the intended challenge. Because hits pull the dragons back, these two bots set the speeds: about 4.4 times the old speeds early, rising to 5.5 times (raised 10% when one-dragon levels and new paths came in).
+  - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a late level (1 of 30), which is the intended challenge. Because hits pull the dragons back, these two bots set the speeds: about 4.4 times the old speeds early, rising to 5.5 times (raised 10% when one-dragon levels and new paths came in).
 - **When a crate leaves:** it takes the first free open socket and becomes a cannon with the crate's shots once it arrives. It slides along its arrow (diagonals too) until it meets the lane round the pile, always goes clockwise round the lane to the point under its socket, then rises into it (`crateRoute`). A trip takes `ROUTE.minTime` plus its length over `ROUTE.speed`, at most `ROUTE.maxTime` (0.3 to 0.9 s), and the cannon starts firing when the crate lands. Crates on the lane pass over each other.
+- **Two dragons:** each moves at `PLAZA.twoDragonSpeed` (80%) of the level's speed, since each gets only half the hits to push it back.
 - **Shots per crate (`CRATE_SHOTS`):** every crate holds 3 shots on levels 1–5, then 2–4, then 2–5 from level 16. Each crate adds one segment per shot to a dragon, so the shots always add up to the dragons exactly. A badge on each top crate shows its number, and the cannon shows a row of cannonballs, full while loaded. Shuffle and clear-a-colour keep each crate's shots. The hint picks the crate of the needed colour whose shots best fit the segments on show, so fewer shots are left waiting.
 - **The princess talks:** the intro, complete and lost dialogs show her portrait (worried, happy, sad) with a line (`src/game/speech.js`, picked from the level number). In play her bubble cries out when play starts and each time she is hit (more urgent on her last heart), and says "Help!" otherwise. She cheers once the dragons are gone and is sad when the level is lost. She looks scared just after a hit and on her last heart.
 - **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
@@ -171,14 +172,13 @@ tests/              node:test tests for the rules and the offline file list
   - **Shuffle (40):** rebuilds the remaining crates with the level builder, so the board stays clearable and keeps the same colours.
   - **Freeze (60):** dragons stand still for 6 seconds while cannons keep firing.
   - **Clear a colour (120):** picks the colour of the untargeted segment closest to the girl that still has crates, removes all its crates and the segments they would have shot (closest first), so shots still equal segments. If dropping crates blocks the board, it is rebuilt.
-- **Random events (from level 2):** the first can come 12 s into a level, then one every 14–22 s (`RANDOM_EVENTS` in `config.js`). They never change shots or segments, so levels stay winnable.
-  - **Ice storm:** one dragon with segments on screen freezes solid for 5 s. It stops moving, and its segments can't be shot until it thaws, so cannons that need it wait.
+- **Random events (from level 2):** the first can come 12 s into a level, then one every 28–44 s (`RANDOM_EVENTS` in `config.js`). They never change shots or segments, so levels stay winnable. Ice storms that froze a dragon were removed (decided): jams are the only random event, so the core loop stays clear.
   - **Jammed cannon:** a loaded cannon stops firing for 6 s. Tapping its slot fixes it at once.
 - **Help while playing:**
   - Coming next: a strip by each dragon's side of the screen shows the colours of its next `HINTS.upcomingCount` segments still off-screen.
   - Idle hint: after `HINTS.idleDelay` seconds without a move, a crate glows. It's one that can leave now, into a free socket, in the colour closest to the girl that loaded cannons don't already cover (`findHintCrate`). Any tap hides it. No hint when there's no such crate.
   - Guided level 1: until the first win, level 1's intro lists the three steps and the hint comes after `HINTS.tutorialDelay` seconds.
-  - "New!" tips (`src/game/tips.js`): stacks on level 2, diagonals on level 3 and boosters on level 4, one per intro. The first full cannon bar, ice storm or jammed cannon pauses for a short tip. Each tip shows once, and seen tips are saved (`seenTips`). Saves from before tips skip the guided level if past level 1.
+  - "New!" tips (`src/game/tips.js`): stacks on level 2, diagonals on level 3 and boosters on level 4, one per intro. The first full cannon bar or jammed cannon pauses for a short tip. Each tip shows once, and seen tips are saved (`seenTips`). Saves from before tips skip the guided level if past level 1.
   - Colour symbols (on by default, Settings switch): each colour also has a shape, drawn on crates, cannons, dragon segments and the coming-next strip.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
 - **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them. A win writes back (`settleWin`), and a loss adds only its kept coins (`settleLoss`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
@@ -262,6 +262,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 9. **Plazas (done):** every level has its own plaza: four spots for the girl, sand or grass, a faint track on some levels, six path shapes, and one dragon on levels 1–10, then a mix with two on bosses (decided). From the original game's clip: dragons follow a set route there, but no track is drawn.
 10. **Cannons and the princess (done):** real cannons that aim, recoil and smoke; crates with 2–5 shots that still add up to the dragons; a new princess with four moods, and her lines at the start and end of a level and when hit.
 11. **Loading and home screens (done):** a 2-second loading screen you can tap to skip, with our own dragon and princess dressed for the beach; a home screen with only the current level; the map moved behind a small Past levels button (decided).
+12. **No ice storms (done):** removed for good (decided); jams stay as the one random event, now every 28–44 s, and two dragons each move at 80% speed so two-dragon levels stay fair without the freezes that used to slow them.
 
 ## Acceptance checks
 

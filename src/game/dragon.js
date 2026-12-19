@@ -15,7 +15,6 @@ export function createDragon(points, colors, index = 0) {
     head: Math.min(DRAGON.startDistances[index], path.total - DRAGON.minHeadStart),
     segments: colors.map(createSegment),
     fireTimer: 0,
-    iceTimer: 0, // seconds left frozen solid by an ice storm: no moving, no being shot
     isNear: false, // inside the warning distance of the girl
     fireFrom: null,
     opacity: 1,

@@ -38,12 +38,6 @@ export const TIPS = [
     text: 'Every cannon slot is busy. Unlock a slot for this level, use +1 slot, or wait for a cannon to empty.',
   },
   {
-    id: 'ice-storm',
-    event: 'ice-storm',
-    title: 'Ice storm',
-    text: "A dragon is frozen solid for a few seconds. It stops moving, but cannons can't hit it until it thaws.",
-  },
-  {
     id: 'jam',
     event: 'jam',
     title: 'Jammed cannon',
@@ -60,7 +54,7 @@ export function isKnownTip(id) {
   return id === TUTORIAL_TIP || TIPS.some((tip) => tip.id === id);
 }
 
-/** The unseen tip for a game event, such as 'ice-storm', or null. */
+/** The unseen tip for a game event, such as 'jam', or null. */
 export function eventTip(eventType, seenTips) {
   return TIPS.find((tip) => tip.event === eventType && !seenTips.includes(tip.id)) ?? null;
 }

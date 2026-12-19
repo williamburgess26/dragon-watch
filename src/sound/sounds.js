@@ -48,11 +48,6 @@ export const SOUNDS = {
     { wave: 'square', frequency: 1319, duration: 0.2, volume: 0.1, delay: 0.07 },
   ],
   reward: arpeggio([NOTE.G5, NOTE.C6, NOTE.E6], 0.08, 'triangle'),
-  ice: [
-    { wave: 'sine', frequency: 1600, endFrequency: 2400, duration: 0.3, volume: 0.12 },
-    { wave: 'noise', frequency: 6000, endFrequency: 3000, duration: 0.45, volume: 0.1 },
-    { wave: 'sine', frequency: 2100, endFrequency: 1500, duration: 0.25, volume: 0.1, delay: 0.15 },
-  ],
   jam: [
     { wave: 'noise', frequency: 700, endFrequency: 200, duration: 0.18, volume: 0.25 },
     { wave: 'square', frequency: 110, endFrequency: 70, duration: 0.16, volume: 0.12 },

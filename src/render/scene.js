@@ -7,7 +7,7 @@ import { drawScale, drawTailTip } from './dragon-art.js';
 import { drawDragonHead } from './dragon-head.js';
 import { toScreen } from './layout.js';
 import { drawPrincess, drawSpeechBubble } from './princess-art.js';
-import { circle, ellipse, heart, polygon, roundRect } from './shapes.js';
+import { circle, ellipse, heart } from './shapes.js';
 
 const PALETTE = {
   heartFull: '#ff4d6d',
@@ -15,8 +15,6 @@ const PALETTE = {
   fireHot: '#ffd23f',
   fireWarm: '#ff7a2f',
   frost: '#d6f1ffb0',
-  ice: '#c4ecff9c', // an ice storm: a see-through block, so the colour still shows for planning
-  iceShine: '#ffffff',
 };
 
 const HEAD_SIZE = 1.2; // the head's size, as a share of a scale's radius
@@ -42,8 +40,7 @@ export function drawGirl(ctx, layout, { girl, hearts, flash, mood, clock, speech
 export function drawDragon(ctx, layout, dragon, { girl, clock, isFrozen, showSymbols }) {
   if (dragon.opacity <= 0) return;
   const radius = DRAGON.segmentRadius * layout.scale;
-  const isIced = dragon.iceTimer > 0;
-  const coating = !isIced && isFrozen ? PALETTE.frost : null;
+  const coating = isFrozen ? PALETTE.frost : null;
   const distances = segmentDistances(dragon);
 
   ctx.globalAlpha = dragon.opacity;
@@ -54,24 +51,14 @@ export function drawDragon(ctx, layout, dragon, { girl, clock, isFrozen, showSym
     if (point.x < -radius * 3 || point.x > layout.width + radius * 3 || point.y < -radius * 3) continue;
     if (i === dragon.segments.length - 1) drawTailTip(ctx, point.x, point.y, radius, at.angle);
     drawScale(ctx, point.x, point.y, radius, at.angle, dragon.segments[i].color, { showSymbol: showSymbols, coating });
-    if (isIced) drawIceBlock(ctx, point.x, point.y, radius);
   }
   const head = headPosition(dragon);
   const headPoint = toScreen(layout, head);
   drawDragonHead(ctx, headPoint.x, headPoint.y, head.angle, radius * HEAD_SIZE, isPullingBack(dragon));
-  if (isIced || isFrozen) {
-    ellipse(ctx, headPoint.x, headPoint.y, radius * 1.8, radius * 1.4, { fill: isIced ? PALETTE.ice : PALETTE.frost });
-  }
+  if (isFrozen) ellipse(ctx, headPoint.x, headPoint.y, radius * 1.8, radius * 1.4, { fill: PALETTE.frost });
   ctx.globalAlpha = 1;
 
   if (dragon.fireTimer > 0) drawFireBreath(ctx, layout, dragon, girl, { clock, radius });
-}
-
-/** A segment sealed in ice: a pale block with a glint, so it reads as untouchable. */
-function drawIceBlock(ctx, x, y, radius) {
-  const size = radius * 2.1;
-  roundRect(ctx, x - size / 2, y - size / 2, size, size, radius * 0.45, { fill: PALETTE.ice, stroke: PALETTE.iceShine });
-  polygon(ctx, [[x - radius * 0.6, y - radius * 0.2], [x - radius * 0.2, y - radius * 0.65], [x - radius * 0.05, y - radius * 0.5], [x - radius * 0.45, y - radius * 0.05]], { fill: PALETTE.iceShine });
 }
 
 function drawFireBreath(ctx, layout, dragon, girl, { clock, radius }) {

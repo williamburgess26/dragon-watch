@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GIRL_SPOTS, PLAZA, levelKind } from '../src/game/config.js';
+import { GIRL_SPOTS, PLAZA, levelKind, levelSettings } from '../src/game/config.js';
 import { createGame, update } from '../src/game/game.js';
 import { buildPath } from '../src/game/path.js';
 import { PATH_SHAPES, createPlaza, isFairPath, pathToGirl } from '../src/game/plaza.js';
@@ -79,4 +79,12 @@ test('a saved level resumes with its own plaza and paths', () => {
   const restored = restoreGame(JSON.parse(JSON.stringify(snapshotGame(game))));
   assert.deepEqual(restored.plaza, game.plaza);
   restored.dragons.forEach((dragon, i) => assert.equal(dragon.path.total, game.dragons[i].path.total));
+});
+
+test('with two dragons each one moves slower, since each gets only half the hits', () => {
+  const twoDragonLevel = Array.from({ length: 30 }, (_, i) => i + 11).find((level) => createPlaza(level).paths.length === 2);
+  const game = createGame(twoDragonLevel, 0);
+  assert.equal(game.dragonSpeed, levelSettings(twoDragonLevel).dragonSpeed * PLAZA.twoDragonSpeed);
+  const oneDragonGame = createGame(3, 0);
+  assert.equal(oneDragonGame.dragonSpeed, levelSettings(3).dragonSpeed);
 });

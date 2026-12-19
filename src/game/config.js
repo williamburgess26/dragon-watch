@@ -33,7 +33,8 @@ export const FIELD = { width: 1, height: 0.64 };
 // Each level's plaza (plaza.js): where the girl stands, sand or grass, whether the dragons' track
 // shows, and their paths. One dragon until twoDragonsFrom, then a mix; bosses always bring two.
 export const GIRL_SPOTS = { bottom: [0.5, 0.52], middle: [0.5, 0.34], left: [0.3, 0.42], right: [0.7, 0.42] };
-export const PLAZA = { twoDragonsFrom: 11, twoDragonChance: 0.5, trackChance: 0.5, grassChance: 0.5, stopDistance: 0.075, minPathLength: 1.05 };
+// twoDragonSpeed: with two dragons each moves this much slower, as each gets only half the hits.
+export const PLAZA = { twoDragonsFrom: 11, twoDragonChance: 0.5, twoDragonSpeed: 0.8, trackChance: 0.5, grassChance: 0.5, stopDistance: 0.075, minPathLength: 1.05 };
 
 export const SLOTS = {
   kinds: ['open', 'open', 'open', 'open', 'locked', 'locked', 'vip'],
@@ -70,15 +71,14 @@ export const BOOSTERS = {
   clearColor: { cost: 120 }, // removes one colour's crates and their segments
 };
 
-// Random events that shake up a level: an ice storm freezes one dragon solid (it stops,
-// but can't be shot), and a jammed cannon stops firing until tapped or it clears itself.
+// The one random event that shakes up a level: a jammed cannon stops firing until tapped
+// or it clears itself. (Ice storms were removed: decided.)
 export const RANDOM_EVENTS = {
   fromLevel: 2, // level 1 stays calm while the player learns
   firstDelay: 12, // seconds into the level before the first event can happen
-  minGap: 14, // seconds between events
-  maxGap: 22,
+  minGap: 28, // seconds between events (jams come about as often as when ice storms shared the turns)
+  maxGap: 44,
   retryDelay: 2, // when nothing can be affected right now, try again this soon
-  iceDuration: 5,
   jamDuration: 6,
 };
 

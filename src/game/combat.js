@@ -83,7 +83,6 @@ function fire(game, cannon, slotIndex) {
 function findTarget(game, color) {
   let best = null;
   for (const dragon of game.dragons) {
-    if (dragon.iceTimer > 0) continue; // iced segments can't be hit until the dragon thaws
     // Lower index = further along the path, so the first match is this dragon's best.
     const index = dragon.segments.findIndex((s) => s.color === color && !s.targeted);
     if (index < 0 || !isOnScreen(segmentPosition(dragon, index))) continue;

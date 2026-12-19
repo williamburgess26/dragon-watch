@@ -21,7 +21,6 @@ export const EVENT_SOUNDS = {
   booster: 'booster',
   denied: 'denied',
   'slot-unlocked': 'coins',
-  'ice-storm': 'ice',
   jam: 'jam',
   unjam: 'unjam',
   danger: 'danger',

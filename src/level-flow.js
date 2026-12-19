@@ -59,7 +59,7 @@ export function createLevelFlow({ session, ui, feedback, loop, showMenu, savePro
     saveProgress();
   }
 
-  /** The first ice storm, jammed cannon or full cannon bar pauses for a short tip. */
+  /** The first jammed cannon or full cannon bar pauses for a short tip. */
   function noteEvent(type) {
     const tip = eventTip(type, session.meta.seenTips);
     if (!tip || session.paused || session.game.status !== 'playing') return;
