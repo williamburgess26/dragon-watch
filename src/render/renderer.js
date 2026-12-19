@@ -8,7 +8,8 @@ import { drawHud } from './hud.js';
 import { drawFlyingCoins, drawParticles, drawRings } from './juice.js';
 import { computeLayout, toScreen } from './layout.js';
 import { drawCannonBar } from './panel.js';
-import { drawDragon, drawField, drawGirl } from './scene.js';
+import { drawField } from './ground.js';
+import { drawDragon, drawGirl } from './scene.js';
 import { circle } from './shapes.js';
 import { drawDangerGlow, drawUpcoming } from './warnings.js';
 
@@ -37,10 +38,11 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.rect(0, 0, layout.width, layout.fieldHeight);
     ctx.clip();
-    drawField(ctx, layout);
-    drawGirl(ctx, layout, { hearts: game.hearts, flash: effects.flash, showHelp: game.status === 'playing' });
+    const { girl } = game.plaza;
+    drawField(ctx, layout, game.plaza);
+    drawGirl(ctx, layout, { girl, hearts: game.hearts, flash: effects.flash, showHelp: game.status === 'playing' });
     for (const dragon of game.dragons) {
-      drawDragon(ctx, layout, dragon, { clock, isFrozen: game.freezeTimer > 0, showSymbols });
+      drawDragon(ctx, layout, dragon, { girl, clock, isFrozen: game.freezeTimer > 0, showSymbols });
     }
     drawDangerGlow(ctx, layout, game.dragons, clock);
     ctx.restore();

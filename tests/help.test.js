@@ -21,8 +21,8 @@ function stillGame(grid, colors) {
   const game = createGame(1, RULES.startingCoins, { random: createRandom(1) });
   game.grid = grid;
   game.freezeTimer = Infinity;
-  const [dragon, other] = game.dragons;
-  other.segments = [];
+  const [dragon, ...others] = game.dragons;
+  for (const other of others) other.segments = [];
   dragon.segments = colors.map(createSegment);
   dragon.head = dragon.path.total * 0.7; // well inside the plaza, short of the girl
   return game;
@@ -122,8 +122,7 @@ test('upcoming colours list only the segments still off-screen, in order', () =>
 
 test('danger rises as a dragon nears the girl, and is reported once per approach', () => {
   const game = createGame(1, RULES.startingCoins);
-  const [dragon, other] = game.dragons;
-  other.segments = [];
+  const [dragon] = game.dragons;
   assert.equal(dangerAmount(dragon), 0);
 
   dragon.head = dragon.path.total - 0.1;

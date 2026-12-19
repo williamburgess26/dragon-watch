@@ -1,6 +1,6 @@
 // The plaza: background, the girl, the dragons and their fire.
 
-import { DRAGON, GIRL } from '../game/config.js';
+import { DRAGON } from '../game/config.js';
 import { headPosition, isPullingBack, segmentDistances } from '../game/dragon.js';
 import { pointAlongPath } from '../game/path.js';
 import { drawScale, drawTailTip } from './dragon-art.js';
@@ -9,12 +9,6 @@ import { toScreen } from './layout.js';
 import { circle, ellipse, heart, polygon, roundRect, text } from './shapes.js';
 
 const PALETTE = {
-  sky: '#a6dcea',
-  sand: '#f4dca6',
-  sandDeep: '#eec27e',
-  pebble: '#d9a45f55',
-  wall: '#c98a4e',
-  wallLight: '#e0a868',
   shadow: '#0002',
   skin: '#f2c6a0',
   hair: '#2b1f3a',
@@ -33,31 +27,9 @@ const PALETTE = {
 
 const HEAD_SIZE = 1.2; // the head's size, as a share of a scale's radius
 
-export function drawField(ctx, layout) {
-  const { width, fieldHeight: height } = layout;
-  const gradient = ctx.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, PALETTE.sky);
-  gradient.addColorStop(0.42, PALETTE.sand);
-  gradient.addColorStop(1, PALETTE.sandDeep);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, width, height);
-
-  // Fixed pebble pattern, so it doesn't flicker between frames.
-  for (let i = 0; i < 28; i++) {
-    const x = (((i * 97 + 13) % 100) / 100) * width;
-    const y = height * (0.38 + ((i * 53) % 60) / 100);
-    ellipse(ctx, x, y, width * 0.02, width * 0.009, { fill: PALETTE.pebble });
-  }
-
-  ctx.fillStyle = PALETTE.wall;
-  ctx.fillRect(0, height - 8, width, 8);
-  ctx.fillStyle = PALETTE.wallLight;
-  for (let x = 0; x < width; x += 28) ctx.fillRect(x + 2, height - 8, 24, 3);
-}
-
-
-export function drawGirl(ctx, layout, { hearts, flash, showHelp }) {
-  const { x, y } = toScreen(layout, GIRL);
+/** girl: where she stands, in field units. */
+export function drawGirl(ctx, layout, { girl, hearts, flash, showHelp }) {
+  const { x, y } = toScreen(layout, girl);
   const u = layout.scale * 0.05;
 
   ellipse(ctx, x, y + u * 0.95, u * 0.9, u * 0.22, { fill: PALETTE.shadow });
@@ -99,7 +71,7 @@ function drawHair(ctx, x, y, u) {
   ctx.fill();
 }
 
-export function drawDragon(ctx, layout, dragon, { clock, isFrozen, showSymbols }) {
+export function drawDragon(ctx, layout, dragon, { girl, clock, isFrozen, showSymbols }) {
   if (dragon.opacity <= 0) return;
   const radius = DRAGON.segmentRadius * layout.scale;
   const isIced = dragon.iceTimer > 0;
@@ -124,7 +96,7 @@ export function drawDragon(ctx, layout, dragon, { clock, isFrozen, showSymbols }
   }
   ctx.globalAlpha = 1;
 
-  if (dragon.fireTimer > 0) drawFireBreath(ctx, layout, dragon, clock, radius);
+  if (dragon.fireTimer > 0) drawFireBreath(ctx, layout, dragon, girl, { clock, radius });
 }
 
 /** A segment sealed in ice: a pale block with a glint, so it reads as untouchable. */
@@ -134,9 +106,9 @@ function drawIceBlock(ctx, x, y, radius) {
   polygon(ctx, [[x - radius * 0.6, y - radius * 0.2], [x - radius * 0.2, y - radius * 0.65], [x - radius * 0.05, y - radius * 0.5], [x - radius * 0.45, y - radius * 0.05]], { fill: PALETTE.iceShine });
 }
 
-function drawFireBreath(ctx, layout, dragon, clock, radius) {
+function drawFireBreath(ctx, layout, dragon, girl, { clock, radius }) {
   const from = toScreen(layout, dragon.fireFrom);
-  const to = toScreen(layout, GIRL);
+  const to = toScreen(layout, girl);
   const puffs = 12;
   for (let i = 0; i < puffs; i++) {
     const t = i / puffs;

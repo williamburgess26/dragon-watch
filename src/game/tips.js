@@ -1,6 +1,8 @@
 // "New!" tips that explain a mechanic the first time it matters. Each is shown once
 // per player: on a level's intro card, or when its event first happens mid-level.
 
+import { PLAZA } from './config.js';
+
 /** The guided first level counts as a tip too, so it only runs once. */
 export const TUTORIAL_TIP = 'basics';
 
@@ -22,6 +24,12 @@ export const TIPS = [
     fromLevel: 4,
     title: 'Boosters',
     text: '+1 slot adds a cannon slot. Shuffle mixes the crates. Freeze stops the dragons. Clear removes one colour. Each uses one you own, or costs coins.',
+  },
+  {
+    id: 'two-dragons',
+    fromLevel: PLAZA.twoDragonsFrom,
+    title: 'Two dragons',
+    text: 'From here on, some levels send two dragons, one from each side. Keep an eye on both coming-next strips.',
   },
   {
     id: 'slots-full',

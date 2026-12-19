@@ -83,7 +83,7 @@ test('ice storms, jams and fixes are reported for sounds', () => {
 test('an iced dragon stops, cannot be shot, and thaws after the ice storm', () => {
   const game = createGame(1, RULES.startingCoins);
   const dragon = game.dragons[0];
-  game.dragons[1].segments = []; // only the iced dragon is left to shoot at
+  for (const other of game.dragons.slice(1)) other.segments = []; // only the iced dragon is left to shoot at
   placeCannon(game); // aimed at a colour this dragon shows
   iceDragon(game, 0);
   const head = dragon.head;

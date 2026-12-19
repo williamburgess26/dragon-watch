@@ -2,7 +2,7 @@
 // Plain data in, plain data out: no DOM, no canvas, no timers.
 // The UI calls the actions and `update`, then reads `game.events` (see events.js).
 
-import { DRAGON, GIRL, HINTS, RULES, SLOTS, STARS, levelSeed } from './config.js';
+import { DRAGON, HINTS, RULES, SLOTS, STARS, levelSeed } from './config.js';
 import { canLeave, findBlockingCrate, removeTopCrate, topCrate } from './board.js';
 import { useBooster } from './boosters.js';
 import { createCannon, updateCannons, updateShots } from './combat.js';
@@ -11,6 +11,7 @@ import { closeGaps, createDragon, dangerAmount, hasReachedGirl, headPosition, is
 import { emit } from './events.js';
 import { noteActivity, updateHint } from './hints.js';
 import { createLevel } from './level.js';
+import { createPlaza } from './plaza.js';
 import { emptyBoosterStock } from './meta.js';
 import { firstEventDelay, unjamCannon, updateRandomEvents } from './random-events.js';
 import { createRandom } from './util.js';
@@ -23,7 +24,8 @@ import { createRandom } from './util.js';
 export function createGame(levelNumber, coins, options = {}) {
   const { random = createRandom(levelSeed(levelNumber)), boosterStock = emptyBoosterStock() } = options;
   const { hintDelay = HINTS.idleDelay } = options;
-  const level = createLevel(levelNumber, random);
+  const plaza = createPlaza(levelNumber);
+  const level = createLevel(levelNumber, random, plaza.paths.length);
   return {
     level: levelNumber,
     status: 'playing', // 'playing' | 'won' | 'lost'
@@ -37,7 +39,8 @@ export function createGame(levelNumber, coins, options = {}) {
     pileSettings: level.settings, // kept so the shuffle booster can rebuild the pile the same way
     freezeTimer: 0, // seconds the dragons stay frozen (freeze booster)
     nextEventIn: firstEventDelay(levelNumber), // seconds to the next random event, or null for none
-    dragons: level.dragonColors.map((colors, i) => createDragon(i, colors)),
+    plaza, // where the girl stands, the ground, and each dragon's path (plain data, for saving)
+    dragons: level.dragonColors.map((colors, i) => createDragon(plaza.paths[i], colors, i)),
     slots: SLOTS.kinds.map((kind) => ({ kind, cannon: null })),
     flyingCrates: [],
     shots: [],
@@ -165,7 +168,7 @@ function attackGirl(game, dragon) {
   dragon.fireTimer = DRAGON.fireDuration;
   dragon.head -= DRAGON.knockback;
   game.hearts -= 1;
-  emit(game, 'girl-hit', { x: GIRL.x, y: GIRL.y });
+  emit(game, 'girl-hit', { ...game.plaza.girl });
   if (game.hearts <= 0) {
     game.status = 'lost';
     emit(game, 'lost');

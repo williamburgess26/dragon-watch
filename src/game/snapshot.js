@@ -2,8 +2,8 @@
 // Only what matters to the rules is kept: shots still in flight are handed back to their
 // cannons, crates still flying up land in their slots, and the hint is dropped.
 
-import { DRAGON_PATHS, GRID, SLOTS } from './config.js';
-import { dragonPath } from './dragon.js';
+import { GRID, SLOTS } from './config.js';
+import { buildPath } from './path.js';
 
 /** Plain data for JSON, or null when the level isn't running or nothing has been played yet. */
 export function snapshotGame(game) {
@@ -27,7 +27,7 @@ export function restoreGame(data) {
   if (!isUsableSnapshot(data)) return null;
   return {
     ...data,
-    dragons: data.dragons.map((dragon, index) => ({ ...dragon, path: dragonPath(index) })),
+    dragons: data.dragons.map((dragon, index) => ({ ...dragon, path: buildPath(data.plaza.paths[index]) })),
     shots: [],
     flyingCrates: [],
     events: [],
@@ -42,7 +42,11 @@ function isUsableSnapshot(data) {
     data.level >= 1 &&
     data.hearts > 0 &&
     Array.isArray(data.dragons) &&
-    data.dragons.length === DRAGON_PATHS.length &&
+    Array.isArray(data.plaza?.paths) &&
+    data.dragons.length === data.plaza.paths.length &&
+    data.plaza.paths.every((points) => Array.isArray(points) && points.length >= 2) &&
+    Number.isFinite(data.plaza.girl?.x) &&
+    Number.isFinite(data.plaza.girl?.y) &&
     data.dragons.every((dragon) => Array.isArray(dragon?.segments) && Number.isFinite(dragon.head)) &&
     Array.isArray(data.slots) &&
     data.slots.length === SLOTS.kinds.length &&

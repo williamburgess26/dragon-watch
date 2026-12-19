@@ -30,17 +30,10 @@ export const COLORS = [
 
 export const FIELD = { width: 1, height: 0.64 };
 
-export const GIRL = { x: 0.5, y: 0.52 };
-
-// Dragons follow these paths from off-screen to the girl. The right path mirrors the left.
-const LEFT_PATH = [
-  [-0.12, 0.09],
-  [0.26, 0.064],
-  [0.1, 0.23],
-  [0.36, 0.31],
-  [0.43, 0.45],
-];
-export const DRAGON_PATHS = [LEFT_PATH, LEFT_PATH.map(([x, y]) => [FIELD.width - x, y])];
+// Each level's plaza (plaza.js): where the girl stands, sand or grass, whether the dragons' track
+// shows, and their paths. One dragon until twoDragonsFrom, then a mix; bosses always bring two.
+export const GIRL_SPOTS = { bottom: [0.5, 0.52], middle: [0.5, 0.34], left: [0.3, 0.42], right: [0.7, 0.42] };
+export const PLAZA = { twoDragonsFrom: 11, twoDragonChance: 0.5, trackChance: 0.5, grassChance: 0.5, stopDistance: 0.075, minPathLength: 1.05 };
 
 export const SLOTS = {
   kinds: ['open', 'open', 'open', 'open', 'locked', 'locked', 'vip'],
@@ -157,15 +150,16 @@ export const DRAGON = {
   retreatSpeed: 0.4,
   fadeSpeed: 1.5,
   startDistances: [0.4, 0.1], // the second dragon starts further back, so it arrives later
+  minHeadStart: 0.68, // on short paths the head starts back so it is still this far from the girl
 };
 
 // How hard each level is. Speed and crates rise, then level off, so later levels stay
 // fair. Every 10th level is a boss (faster, more crates) and the 5th of each ten a
 // breather (slower, fewer crates).
 export const DIFFICULTY = {
-  startSpeed: 0.053,
-  speedStep: 0.004, // added per level
-  maxSpeed: 0.105,
+  startSpeed: 0.058,
+  speedStep: 0.0044, // added per level
+  maxSpeed: 0.115,
   startCrates: 33,
   cratesStep: 3,
   maxCrates: 54,

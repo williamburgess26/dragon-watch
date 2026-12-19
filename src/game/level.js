@@ -12,12 +12,12 @@ import { randomInt, shuffle } from './util.js';
  * them in reverse order puts the board back exactly as it was when each crate
  * went down, so every crate can leave in turn and every level can be cleared.
  */
-export function createLevel(level, random = Math.random) {
+export function createLevel(level, random = Math.random, dragonCount = 2) {
   const settings = levelSettings(level);
   const grid = createGrid();
   const crates = placeCrates(grid, settings.crateCount, settings, random);
   assignColors(crates, settings.colorCount, random);
-  return { settings, grid, crates, dragonColors: dealSegments(crates, random) };
+  return { settings, grid, crates, dragonColors: dealSegments(crates, random, dragonCount) };
 }
 
 /**
@@ -83,10 +83,10 @@ function assignColors(crates, colorCount, random) {
 }
 
 /** Each crate adds one run of segments in its colour, so total shots always equal total segments. */
-function dealSegments(crates, random) {
-  const dragons = [[], []];
+function dealSegments(crates, random, dragonCount) {
+  const dragons = Array.from({ length: dragonCount }, () => []);
   shuffle([...crates], random).forEach((crate, i) => {
-    for (let s = 0; s < RULES.shotsPerCannon; s++) dragons[i % 2].push(crate.color);
+    for (let s = 0; s < RULES.shotsPerCannon; s++) dragons[i % dragonCount].push(crate.color);
   });
   return dragons;
 }

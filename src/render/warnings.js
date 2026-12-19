@@ -1,7 +1,7 @@
 // Looking ahead: the colours each dragon still has off-screen, shown by the side it comes
 // in from, and a red pulse round the plaza while a dragon is close to the girl.
 
-import { HINTS } from '../game/config.js';
+import { FIELD, HINTS } from '../game/config.js';
 import { dangerAmount, upcomingColors } from '../game/dragon.js';
 import { drawScale } from './dragon-art.js';
 import { roundRect } from './shapes.js';
@@ -19,12 +19,12 @@ const DANGER_EDGE = 26; // pixels the red glow reaches in from each side
 
 /** One strip per dragon still to arrive: left dragon on the left, right dragon on the right. */
 export function drawUpcoming(ctx, layout, dragons, showSymbols) {
-  dragons.forEach((dragon, index) => {
+  dragons.forEach((dragon) => {
     const colors = upcomingColors(dragon, HINTS.upcomingCount);
     if (colors.length === 0) return;
     const step = DOT_RADIUS * 2 + DOT_GAP;
     const width = colors.length * step + DOT_GAP;
-    const isLeft = index === 0;
+    const isLeft = dragon.path.points[0][0] < FIELD.width / 2; // by the side it comes in from
     const left = isLeft ? STRIP_EDGE : layout.width - STRIP_EDGE - width;
     roundRect(ctx, left, STRIP_TOP, width, step + DOT_GAP, DOT_RADIUS + DOT_GAP, { fill: PALETTE.strip });
 

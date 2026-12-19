@@ -77,7 +77,8 @@ src/game/           rules, no DOM
   board.js          crate stacks, 8 arrow directions, "is it uncovered?", "can this crate leave?", what blocks it
   crate-route.js    a freed crate's trip: out along its arrow, clockwise round the lane, up into its slot
   level.js          builds the crate pile (always solvable)
-  path.js           distance-along-a-path maths
+  path.js           distance-along-a-path maths, smooth curves through waypoints
+  plaza.js          each level's plaza: girl spot, sand or grass, track shown or not, one or two dragon paths
   dragon.js         dragon and segment positions, the gaps hits leave closing, colours still to come, how close to the girl
   combat.js         cannons, targeting, shots, hits
   boosters.js       extra slot, shuffle, freeze, clear a colour
@@ -103,7 +104,8 @@ src/sound/          sounds and vibrations, driven by game events
 src/render/         drawing only
   layout.js         screen layout and tap hit-testing
   shapes.js         canvas primitives
-  scene.js          plaza, girl, dragons, fire
+  ground.js         sky over sand or grass, the wall, the faint dragon track
+  scene.js          girl, dragons, fire
   dragon-art.js     body scales in the match colours, and the tail tip
   dragon-head.js    the dragon head: horns, frill, brow, slit-pupil eye, fangs; squints while pulled back
   symbols.js        a shape for each colour (colour-blind help)
@@ -126,7 +128,7 @@ tests/              node:test tests for the rules and the offline file list
 
 ## Screen layout (portrait, top to bottom)
 
-1. **Plaza:** the girl stands near the bottom centre, with 3 hearts above her. Four booster buttons sit in the bottom corners, two each side of her. Two serpent dragons enter from the top corners along curved paths. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
+1. **Plaza:** the girl stands with 3 hearts above her. Four booster buttons sit in the bottom corners. Each level has its own plaza (`createPlaza`, picked from the level number, so replays match): the girl at one of four spots (`GIRL_SPOTS`: bottom, middle, left, right), sand or grass, a faint worn track along the dragons' paths on about half the levels, and the dragons' paths. Levels 1–10 have one dragon; level 11 and every boss have two, breathers one, and other levels either. Two dragons come in from opposite sides. A path is one of six shapes (`PATH_SHAPES`: corner sweep, zigzag, big loop, side entry, spiral, top dive), mirrored for the right, smoothed into curves, and ends just short of the girl. Only fair paths are used (`isFairPath`): they start off-screen, are at least `PLAZA.minPathLength` long so plenty of the dragon shows at once, stay inside the plaza and clear of the booster buttons, and keep away from the girl until the final approach. On a short path the head starts far enough back (`DRAGON.minHeadStart`). Level 1 keeps the first plaza: sand, girl at the bottom, one dragon on the corner sweep. Each dragon's coming-next strip sits on the side it enters from. The HUD has pause, speed x1/x2, coins, level number and a progress bar.
 2. **Cannon bar:** 7 sockets. Sockets 1–4 are open, 5–6 are locked (100 coins each, for that level only) and 7 is VIP: tapping it uses the +1 slot booster.
 3. **Crate pile:** a 7 × 9 grid where each cell holds a stack of up to 3 coloured crates. Each crate has one arrow, straight or diagonal. Each crate is a chunky toy block with a dark outline, a darker side face and bevelled edges. Higher layers are drawn raised; covered crates are shaded and show no arrow. A faint rail runs round the pile: the lane crates travel along.
 
@@ -139,7 +141,7 @@ tests/              node:test tests for the rules and the offline file list
 - **Difficulty curve (`DIFFICULTY` in `config.js`):** dragon speed and crate count rise each level, then level off (speed by about level 14, crates by level 8), so late levels stay fair.
   - Every 10th level is a **boss**: faster dragons and 6 more crates, with a Boss badge on the map and a warning on the intro.
   - The 5th of each ten is a **breather**: slower dragons and 9 fewer crates.
-  - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a few late levels (2 of 30), which is the intended challenge. Because hits pull the dragons back, these two bots set the speeds: about 4 times the old speeds early, rising to 5 times.
+  - `tests/difficulty.test.js` plays levels 1–30 with a simple bot (`tests/playtest-bot.js`) that taps the hinted crate every 0.7 s and never spends coins. It must win them all. A slower bot (1 s per move) loses a few late levels (2 of 30), which is the intended challenge. Because hits pull the dragons back, these two bots set the speeds: about 4.4 times the old speeds early, rising to 5.5 times (raised 10% when one-dragon levels and new paths came in).
 - **When a crate leaves:** it takes the first free open socket and becomes a cannon with 3 shots once it arrives. It slides along its arrow (diagonals too) until it meets the lane round the pile, always goes clockwise round the lane to the point under its socket, then rises into it (`crateRoute`). A trip takes `ROUTE.minTime` plus its length over `ROUTE.speed`, at most `ROUTE.maxTime` (0.3 to 0.9 s), and the cannon starts firing when the crate lands. Crates on the lane pass over each other.
 - **No free socket:** the "Need more cannon slots" toast shows and the crate shakes.
 - **Blocked crate:** it shakes, and the first crate in its way gets a red outline for a moment.
@@ -186,7 +188,7 @@ tests/              node:test tests for the rules and the offline file list
 
 - Rounded cartoon shapes drawn in code, with no image assets and the Fredoka font.
 - Colours:
-  - sky-to-sand plaza
+  - sky over a sand or grass plaza
   - slate-blue dragon heads with gold horns, and bodies of scales in the match colours
   - girl in a teal dress
   - slate cannon bar and lilac board
@@ -245,6 +247,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 6. **Housekeeping (done):** How to play (six numbered steps) and the version in Settings, and carrying on a level after the app was closed partway through.
 7. **Crates (done):** crates are toy blocks with strong outlines and bevels (William chose these over wooden crates), and the white rim on raised crates is gone because the outline does its job. A freed crate goes out to the edge, then clockwise round a lane with a faint rail to its slot (always clockwise, decided). Far trips take longer, from 0.3 to 0.9 s (decided); the board is about 9% smaller to fit the lane, and the playtest bot still wins levels 1–30 with as many hearts left as before.
 8. **Dragons (done):** a new head (long skull, heavy brow, swept-back horns, spiky frill, slit-pupil eye, fangs, whisker), segments drawn as dragon scales (also in the coming-next strip), and a hit pulls the head end back one space (decided: a full space, Clear a colour pulls back too, one slate-blue head colour for both dragons). Dragon speeds were retuned with the playtest bots to keep the same challenge.
+9. **Plazas (done):** every level has its own plaza: four spots for the girl, sand or grass, a faint track on some levels, six path shapes, and one dragon on levels 1–10, then a mix with two on bosses (decided). From the original game's clip: dragons follow a set route there, but no track is drawn.
 
 ## Acceptance checks
 

@@ -1,7 +1,5 @@
-import { DANGER, DRAGON, DRAGON_PATHS, FIELD } from './config.js';
+import { DANGER, DRAGON, FIELD } from './config.js';
 import { buildPath, pointAlongPath } from './path.js';
-
-const PATHS = DRAGON_PATHS.map(buildPath);
 
 /**
  * A dragon is a head moving along a path, followed by a chain of coloured segments.
@@ -9,10 +7,12 @@ const PATHS = DRAGON_PATHS.map(buildPath);
  * Each segment sits one spacing behind the one ahead, plus `gapAhead`: room left by
  * a destroyed segment that is still closing.
  */
-export function createDragon(index, colors) {
+/** `points` is the plaza path it follows; `index` staggers when each dragon arrives. */
+export function createDragon(points, colors, index = 0) {
+  const path = buildPath(points);
   return {
-    path: dragonPath(index),
-    head: DRAGON.startDistances[index],
+    path,
+    head: Math.min(DRAGON.startDistances[index], path.total - DRAGON.minHeadStart),
     segments: colors.map(createSegment),
     fireTimer: 0,
     iceTimer: 0, // seconds left frozen solid by an ice storm: no moving, no being shot
@@ -20,11 +20,6 @@ export function createDragon(index, colors) {
     fireFrom: null,
     opacity: 1,
   };
-}
-
-/** Dragon 0 comes from the left, dragon 1 from the right. */
-export function dragonPath(index) {
-  return PATHS[index];
 }
 
 export function headPosition(dragon) {

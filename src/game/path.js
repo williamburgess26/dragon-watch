@@ -36,3 +36,28 @@ export function pointAlongPath(path, distance) {
     }
   }
 }
+
+/**
+ * A smooth curve through the waypoints (Catmull-Rom), as a polyline with `steps` points
+ * per stretch, so whatever follows it turns gently instead of at sharp corners.
+ */
+export function smoothPoints(waypoints, steps = 8) {
+  const points = [waypoints[0]];
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const before = waypoints[i - 1] ?? waypoints[i];
+    const from = waypoints[i];
+    const to = waypoints[i + 1];
+    const after = waypoints[i + 2] ?? to;
+    for (let step = 1; step <= steps; step++) {
+      const t = step / steps;
+      points.push([0, 1].map((axis) => catmullRom(before[axis], from[axis], to[axis], after[axis], t)));
+    }
+  }
+  return points;
+}
+
+function catmullRom(p0, p1, p2, p3, t) {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3);
+}
