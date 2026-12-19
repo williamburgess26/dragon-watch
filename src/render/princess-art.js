@@ -11,9 +11,6 @@ const PALETTE = {
   blush: '#ff8fa3',
   hair: '#8a3b2a',
   hairShine: '#b3573f',
-  gown: '#e86a9a',
-  gownDark: '#c24d7c',
-  gownLight: '#f7a3c3',
   trim: '#ffd45c',
   tiara: '#ffc23d',
   gem: '#4fd0e0',
@@ -22,15 +19,20 @@ const PALETTE = {
   bubble: '#ffffff',
 };
 
+const GOWN = { main: '#e86a9a', dark: '#c24d7c', light: '#f7a3c3' };
+
 const BLINK_EVERY = 3.6; // seconds between blinks
 const BLINK_TIME = 0.13;
 
-/** (x, y) is her waist; her feet are at y + u, the tiara's top at about y - 1.25u. */
-export function drawPrincess(ctx, x, y, u, { mood = 'worried', clock = 0 } = {}) {
+/**
+ * (x, y) is her waist; her feet are at y + u, the tiara's top at about y - 1.25u.
+ * `gown` swaps the gown's colours ({ main, dark, light }), for her beach outfit.
+ */
+export function drawPrincess(ctx, x, y, u, { mood = 'worried', clock = 0, gown = GOWN } = {}) {
   const line = Math.max(1, u * 0.07);
   ellipse(ctx, x, y + u * 0.98, u * 0.95, u * 0.2, { fill: PALETTE.shadow });
   roundRect(ctx, x - u * 0.5, y - u * 0.85, u, u * 1.0, u * 0.4, { fill: PALETTE.hair, stroke: PALETTE.ink, lineWidth: line });
-  drawGown(ctx, x, y, u, line);
+  drawGown(ctx, x, y, u, line, gown);
   drawArms(ctx, x, y, u, mood, line);
   circle(ctx, x, y - u * 0.55, u * 0.42, { fill: PALETTE.skin, stroke: PALETTE.ink, lineWidth: line });
   drawFringe(ctx, x, y, u, line);
@@ -38,16 +40,16 @@ export function drawPrincess(ctx, x, y, u, { mood = 'worried', clock = 0 } = {})
   drawTiara(ctx, x, y - u * 0.98, u, line);
 }
 
-function drawGown(ctx, x, y, u, line) {
+function drawGown(ctx, x, y, u, line, gown) {
   const hem = y + u * 0.95;
   const points = [[x - u * 0.24, y - u * 0.2], [x + u * 0.24, y - u * 0.2], [x + u * 0.55, y + u * 0.35], [x + u * 0.9, hem], [x - u * 0.9, hem], [x - u * 0.55, y + u * 0.35]];
-  polygon(ctx, points, { fill: PALETTE.gown, stroke: PALETTE.ink, lineWidth: line });
-  polygon(ctx, [[x + u * 0.1, y + u * 0.05], [x + u * 0.3, y + u * 0.05], [x + u * 0.62, hem - line], [x + u * 0.22, hem - line]], { fill: PALETTE.gownDark });
-  polygon(ctx, [[x - u * 0.3, y + u * 0.1], [x - u * 0.16, y + u * 0.1], [x - u * 0.38, hem - line], [x - u * 0.62, hem - line]], { fill: PALETTE.gownLight });
+  polygon(ctx, points, { fill: gown.main, stroke: PALETTE.ink, lineWidth: line });
+  polygon(ctx, [[x + u * 0.1, y + u * 0.05], [x + u * 0.3, y + u * 0.05], [x + u * 0.62, hem - line], [x + u * 0.22, hem - line]], { fill: gown.dark });
+  polygon(ctx, [[x - u * 0.3, y + u * 0.1], [x - u * 0.16, y + u * 0.1], [x - u * 0.38, hem - line], [x - u * 0.62, hem - line]], { fill: gown.light });
   // A scalloped hem and a gold sash at the waist.
-  for (let i = -3; i <= 3; i++) circle(ctx, x + i * u * 0.25, hem, u * 0.13, { fill: PALETTE.gownDark, stroke: PALETTE.ink, lineWidth: line * 0.8 });
+  for (let i = -3; i <= 3; i++) circle(ctx, x + i * u * 0.25, hem, u * 0.13, { fill: gown.dark, stroke: PALETTE.ink, lineWidth: line * 0.8 });
   roundRect(ctx, x - u * 0.3, y - u * 0.02, u * 0.6, u * 0.12, u * 0.05, { fill: PALETTE.trim, stroke: PALETTE.ink, lineWidth: line * 0.8 });
-  for (const side of [-1, 1]) circle(ctx, x + side * u * 0.3, y - u * 0.17, u * 0.17, { fill: PALETTE.gownLight, stroke: PALETTE.ink, lineWidth: line });
+  for (const side of [-1, 1]) circle(ctx, x + side * u * 0.3, y - u * 0.17, u * 0.17, { fill: gown.light, stroke: PALETTE.ink, lineWidth: line });
 }
 
 /** Hands clasped when worried, flung up beside her when scared, hanging low when sad, raised when happy. */

@@ -8,7 +8,7 @@ import { mapLevels } from '../game/meta.js';
 import { createStarRow } from '../ui.js';
 import { button, element } from './dom.js';
 
-const CHAPTER_THEMES = [
+export const CHAPTER_THEMES = [
   { name: 'Sunny Plaza', className: 'theme-plaza' },
   { name: 'Whispering Woods', className: 'theme-woods' },
   { name: 'Crystal Caves', className: 'theme-caves' },

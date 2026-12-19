@@ -12,6 +12,7 @@ import { hitTest } from './render/layout.js';
 import { createRenderer } from './render/renderer.js';
 import { createSound } from './sound/sound.js';
 import { createSaver, loadLevel, loadMeta } from './storage.js';
+import { showSplash } from './splash.js';
 import { createUi } from './ui.js';
 import { registerServiceWorker } from './updates.js';
 
@@ -120,6 +121,7 @@ function step(dt) {
 
 function boot(hotData) {
   if (hotData.meta) session.meta = hotData.meta;
+  else showSplash(document.getElementById('splash')); // only on a real app start, not a hot reload
   renderer.resize();
   const showHome = () => menu.show({ offerSignIn: true });
   const savedLevel = loadLevel();

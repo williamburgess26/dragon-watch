@@ -39,3 +39,16 @@ export function openChest(meta, chapter) {
   meta.openedChests.push(chapter);
   return rewards;
 }
+
+/** True when a chest in a chapter the player has reached is full and waiting to be opened. */
+export function hasReadyChest(meta) {
+  for (let chapter = 1; chapter <= chapterOf(meta.furthestLevel); chapter++) {
+    if (chestState(meta, chapter) === 'ready') return true;
+  }
+  return false;
+}
+
+/** Every best star earned so far, across all levels. */
+export function totalStars(meta) {
+  return Object.values(meta.bestStars).reduce((sum, stars) => sum + stars, 0);
+}

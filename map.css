@@ -153,3 +153,24 @@
 @media (prefers-reduced-motion: reduce) {
   .map-stop.current .map-button { animation: none; }
 }
+
+/* ---------- home: just the current level ---------- */
+
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 100%; padding: 18px 12px; border-radius: 26px; box-shadow: inset 0 0 0 3px #ffffff66; text-align: center; }
+.home-chapter { margin: 0; padding: 3px 14px; border-radius: 999px; background: #2b2f55cc; color: #fff; font-weight: 700; font-size: 14px; }
+.home-princess { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 50% 42%, #fff8ec, #ffffff55 70%, transparent 71%); }
+.home-level { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.home-level-label { font-size: 18px; font-weight: 800; color: #5a4f7a; text-transform: uppercase; letter-spacing: 1px; }
+.home-level-number { font-size: 76px; font-weight: 800; color: #fff; -webkit-text-stroke: 4px #2b2145; paint-order: stroke fill; text-shadow: 0 5px 0 #2b2145; }
+.home-level.boss .home-level-label { color: #d6453a; }
+.home-level.boss .home-level-number { color: #ff8a7a; }
+.home-level.unlocking .home-level-number { animation: home-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes home-pop { from { scale: 0.4; opacity: 0; } }
+.home-stars { margin: 0; color: #5a4f7a; font-weight: 700; }
+.home .home-play { position: static; margin-top: 6px; }
+.past-levels { position: relative; margin-top: 4px; padding: 8px 16px; border: 0; border-radius: 999px; background: #ffffffa6; color: #3a3f6e; box-shadow: 0 3px 0 #0002; }
+.menu .past-levels { font-size: 15px; }
+.back-home { position: sticky; top: 0; z-index: 2; margin: 0 0 10px; padding: 6px 14px; border: 0; border-radius: 999px; background: #3a3f6e; color: #fff; box-shadow: 0 3px 0 #0003; }
+.past-levels-screen { display: flex; flex-direction: column; align-items: flex-start; min-height: 100%; }
+.past-levels-screen .map-screen { align-self: stretch; }
+@media (prefers-reduced-motion: reduce) { .home-level.unlocking .home-level-number { animation: none; } }

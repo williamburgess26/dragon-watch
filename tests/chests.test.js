@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chapterOf, chapterStars, chestRewards, chestState, openChest } from '../src/game/chests.js';
+import { chapterOf, chapterStars, chestRewards, chestState, hasReadyChest, openChest, totalStars } from '../src/game/chests.js';
 import { CHAPTERS, RULES } from '../src/game/config.js';
 import { createMeta } from '../src/game/meta.js';
 import { SAVE_VERSION, restoreMeta } from '../src/game/save-data.js';
@@ -54,4 +54,14 @@ test('each chapter in turn gives a different booster', () => {
 test('opened chests are saved, and junk in the list is dropped', () => {
   const saved = { version: SAVE_VERSION, meta: { openedChests: [1, 2, 2, 0, -1, 'x', 1.5] } };
   assert.deepEqual(restoreMeta(saved).openedChests, [1, 2]);
+});
+
+test('the home screen knows the total stars and when a chest is waiting in Past levels', () => {
+  const meta = metaWithStars([3, 3, 3, 3, 3, 3, 2, 0, 0, 0]);
+  meta.furthestLevel = 11;
+  assert.equal(totalStars(meta), 20);
+  assert.equal(hasReadyChest(meta), true);
+  openChest(meta, 1);
+  assert.equal(hasReadyChest(meta), false, 'an opened chest is no longer waiting');
+  assert.equal(hasReadyChest(metaWithStars([3, 3])), false);
 });

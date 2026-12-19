@@ -1,9 +1,10 @@
-// The home screen around the levels: a top bar with coins and tabs, and the map,
-// daily spin, sign-in rewards, shop and settings screens.
+// The screens around the levels: a top bar with coins and tabs, the home screen (just the
+// current level), the past-levels map, daily spin, sign-in rewards, shop and settings.
 
-import { openChest } from '../game/chests.js';
+import { hasReadyChest, openChest } from '../game/chests.js';
 import { canSpin, signInRewardDue } from '../game/rewards.js';
 import { button, coinPicture, describeReward, element, rewardPicture, svgElement } from './dom.js';
+import { buildHome } from './home-view.js';
 import { buildMap } from './map-view.js';
 import { buildRewardsPanel } from './rewards-view.js';
 import { buildSettingsPanel } from './settings-view.js';
@@ -15,7 +16,13 @@ const GEAR_TEETH = 8;
 const REWARD_PICTURE_SIZE = 56;
 
 const SCREENS = {
-  map: { label: 'Map', build: (context) => buildMap({ ...context, onPick: context.play }) },
+  home: {
+    label: 'Play',
+    build: (context) => buildHome({ ...context, openPastLevels: () => context.open('map') }),
+    hasNews: ({ meta }) => hasReadyChest(meta),
+  },
+  // Past levels: not a tab, opened from the home screen, with a way back.
+  map: { label: 'Past levels', isHidden: true, build: buildPastLevels },
   spin: { label: 'Spin', build: buildSpinPanel, hasNews: ({ meta, today }) => canSpin(meta, today) },
   rewards: { label: 'Rewards', build: buildRewardsPanel, hasNews: ({ meta, today }) => signInRewardDue(meta, today) !== null },
   shop: { label: 'Shop', build: buildShopPanel },
@@ -27,15 +34,15 @@ const SCREENS = {
  * onPlay(level) starts a level; onStartOver() replaces progress with a fresh start.
  */
 export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver }) {
-  let screen = 'map';
+  let screen = 'home';
   let shownFurthest = null; // the furthest level when the map was last shown, to spot a new unlock
 
   /** isNewScreen slides the panel in; a refresh of the same screen (a switch, a claim) doesn't. */
   function render({ isNewScreen = false } = {}) {
     const refresh = () => render();
     const meta = getMeta();
-    const justUnlocked = screen === 'map' ? noteUnlock(meta) : null;
-    const context = { meta, today: getToday(), ui, feedback, refresh, play, startOver, justUnlocked, onOpenChest };
+    const justUnlocked = screen === 'home' || screen === 'map' ? noteUnlock(meta) : null;
+    const context = { meta, today: getToday(), ui, feedback, refresh, play, open, startOver, justUnlocked, onOpenChest };
     const className = isNewScreen ? 'menu-body entering' : 'menu-body';
     const body = element('div', { className }, [SCREENS[screen].build(context)]);
     root.replaceChildren(buildTopBar(context), body);
@@ -43,21 +50,24 @@ export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver })
   }
 
   function buildTopBar(context) {
-    const tabs = Object.entries(SCREENS).map(([name, { label, hasNews, hasIcon }]) => {
-      const className = ['tab', name === screen && 'active', hasIcon && 'icon-tab'].filter(Boolean).join(' ');
-      const tab = button(hasIcon ? '' : label, { className, onClick: () => open(name) });
-      if (hasIcon) {
-        tab.setAttribute('aria-label', label);
-        tab.append(gearIcon());
-      }
-      if (hasNews?.(context)) tab.append(element('span', { className: 'news-dot', attributes: { 'aria-label': 'new' } }));
-      return tab;
-    });
+    const shownTab = screen === 'map' ? 'home' : screen;
+    const tabs = Object.entries(SCREENS)
+      .filter(([, { isHidden }]) => !isHidden)
+      .map(([name, { label, hasNews, hasIcon }]) => {
+        const className = ['tab', name === shownTab && 'active', hasIcon && 'icon-tab'].filter(Boolean).join(' ');
+        const tab = button(hasIcon ? '' : label, { className, onClick: () => open(name) });
+        if (hasIcon) {
+          tab.setAttribute('aria-label', label);
+          tab.append(gearIcon());
+        }
+        if (hasNews?.(context)) tab.append(element('span', { className: 'news-dot', attributes: { 'aria-label': 'new' } }));
+        return tab;
+      });
     const coins = element('span', { className: 'coin-pill' }, [coinPicture(COIN_SIZE), String(context.meta.coins)]);
     return element('header', { className: 'menu-bar' }, [coins, element('nav', { className: 'tabs' }, tabs)]);
   }
 
-  /** The level a win opened since the map was last shown, once, or null. */
+  /** The level a win opened since home or the map was last shown, once, or null. */
   function noteUnlock(meta) {
     const isNew = shownFurthest !== null && meta.furthestLevel > shownFurthest;
     shownFurthest = meta.furthestLevel;
@@ -85,7 +95,7 @@ export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver })
   /** Shows the home screen. On opening the app, an unclaimed sign-in reward comes first. */
   function show({ offerSignIn = false } = {}) {
     const isRewardDue = signInRewardDue(getMeta(), getToday()) !== null;
-    screen = offerSignIn && isRewardDue ? 'rewards' : 'map';
+    screen = offerSignIn && isRewardDue ? 'rewards' : 'home';
     root.hidden = false;
     render({ isNewScreen: true });
   }
@@ -93,7 +103,7 @@ export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver })
   function startOver() {
     onStartOver();
     shownFurthest = null;
-    open('map');
+    open('home');
   }
 
   function play(level) {
@@ -102,6 +112,12 @@ export function createMenu({ root, ui, feedback, getMeta, onPlay, onStartOver })
   }
 
   return { show, isOpen: () => !root.hidden };
+}
+
+/** The map of every level so far, for replays and star chests, with a button back home. */
+function buildPastLevels(context) {
+  const back = button('‹ Back', { className: 'back-home', onClick: () => context.open('home') });
+  return element('div', { className: 'past-levels-screen' }, [back, buildMap({ ...context, onPick: context.play })]);
 }
 
 /** Today's local date as 'YYYY-MM-DD', for the daily spin and sign-in rewards. */

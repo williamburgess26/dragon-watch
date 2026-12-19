@@ -16,7 +16,7 @@ export function showLevelIntro(ui, game, { tip, isTutorial, onPlay, onMap }) {
     tip,
     buttons: [
       { label: 'Play', style: 'go', onClick: onPlay },
-      { label: 'Back to map', onClick: onMap },
+      { label: 'Home', onClick: onMap },
     ],
   });
 }
@@ -52,7 +52,7 @@ export function showPause(ui, game, { settings, onContinue, onRestart, onToggleS
       { label: 'Restart', onClick: onRestart },
       { label: settings.isSoundOn ? 'Sound: on' : 'Sound: off', onClick: onToggleSound },
       { label: settings.isMusicOn ? 'Music: on' : 'Music: off', onClick: onToggleMusic },
-      { label: 'Back to map', onClick: onMap },
+      { label: 'Home', onClick: onMap },
     ],
   });
 }
@@ -65,7 +65,7 @@ export function showResume(ui, game, { onContinue, onMap }) {
     details: [`${Math.round(progress(game) * 100)}% done`, describeHeartsLost(RULES.startingHearts - game.hearts)],
     buttons: [
       { label: 'Carry on', style: 'go', onClick: onContinue },
-      { label: 'Back to map', onClick: onMap },
+      { label: 'Home', onClick: onMap },
     ],
   });
 }
@@ -84,7 +84,7 @@ export function showLevelComplete(ui, game, { onNext, onReplay, onMap }) {
     buttons: [
       { label: 'Next level', style: 'go', onClick: onNext },
       { label: 'Replay', onClick: onReplay },
-      { label: 'Back to map', onClick: onMap },
+      { label: 'Home', onClick: onMap },
     ],
   });
 }
@@ -105,7 +105,7 @@ export function showLevelLost(ui, game, { onContinue, onRetry, onMap }) {
     buttons: [
       ...(onContinue ? [continueButton] : []),
       { label: 'Try again', style: 'retry', onClick: onRetry },
-      { label: 'Back to map', onClick: onMap },
+      { label: 'Home', onClick: onMap },
     ],
   });
 }

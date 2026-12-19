@@ -46,7 +46,7 @@ index.html          page shell: canvas, dialog, toast, Home Screen tags
 style.css           page styles, toast, update banner, full-screen Home Screen layout and its iPad side scenery
 dialog.css          dialog styles: card, buttons, stars, tips, reward pictures
 menu.css            home screen styles: top bar and screen frame
-map.css             level map styles: chapters, stops, star chests, Play button
+map.css             home and level map styles: current level, chapters, stops, star chests, Play button
 menu-panels.css     home screen styles: spin wheel, rewards, shop, settings
 manifest.webmanifest  Home Screen app name, colours and icons
 service-worker.js   offline cache (APP_FILES, CACHE_VERSION)
@@ -54,17 +54,19 @@ icons/              Home Screen icons (generated, don't edit by hand)
 fonts/              self-hosted Fredoka woff2 and its licence
 tools/make-icons.js draws the icon and writes icons/*.png (pure Node)
 src/main.js         wiring: session, input, game events, when to save
-src/level-flow.js   a level from start to finish: intro, tips, pause, restart, win, loss, back to map
+src/level-flow.js   a level from start to finish: intro, tips, pause, restart, win, loss, back home
 src/loop.js         frame loop that runs only while something moves, then stops itself
 src/page-events.js  any button pressed, and the app being hidden
 src/updates.js      registers the service worker; spots a new version for the update banner
 src/storage.js      loads and saves progress, and a level left mid-play, in local storage (browser only)
 src/version.js      APP_VERSION: shown in Settings, and a saved level only resumes in the same version
+src/splash.js       the loading screen on app start: about 2 seconds, a tap skips it
 src/ui.js           dialogs, queued toasts and the update banner (HTML)
 src/level-dialogs.js  intro (with the guided level 1 and "New!" tips), tip, pause, complete and lost dialogs, each with the princess's line
 src/menu/           home screens (HTML), shown between levels
   menu.js           top bar with coins and tabs; opens a screen, starts a level
-  map-view.js       upward level map in chapters, star chests, unlock animation, big Play button
+  home-view.js      home: only the current level, with the princess, stars, Play and a Past levels button
+  map-view.js       Past levels: the upward level map in chapters, star chests, unlock animation, big Play button
   spin-view.js      daily prize wheel (SVG); the ad spin is a stub
   rewards-view.js   7-day sign-in calendar
   countdown.js      time left until tomorrow's spin and reward
@@ -106,6 +108,7 @@ src/render/         drawing only
   layout.js         screen layout and tap hit-testing
   shapes.js         canvas primitives
   ground.js         sky over sand or grass, the wall, the faint dragon track
+  splash-art.js     the loading screen picture: a beach, a palm, the dragon standing and the princess, both in flower leis
   scene.js          girl with hearts and speech bubble, dragons, fire
   princess-art.js   the princess in four moods (worried, scared, happy, sad) and her speech bubble
   dragon-art.js     body scales in the match colours, and the tail tip
@@ -161,7 +164,7 @@ tests/              node:test tests for the rules and the offline file list
 - **Lose:** 0 hearts. The lost screen shows how much of the dragons was cleared and how many coins are kept, and **Try again** replays the same board.
   - **Coins kept:** a lost attempt keeps half the coins it earned (`RULES.lossCoinShare`, decided), added when the player leaves the lost screen (`settleLoss`).
   - **Continue:** once per attempt, `RULES.continueCost` coins give 1 heart back and push the dragons away (`continueLevel`). The button only shows when it's affordable.
-- **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level**, **Replay** and **Back to map**.
+- **Win:** every segment is destroyed. The player gets +50 coins. The level-complete screen shows stars, coins earned this level and hearts lost, with **Next level**, **Replay** and **Home**.
 - **Stars:** one per heart left on a win (3 hearts = 3 stars), from `STARS` in `config.js`.
 - **Boosters:** an owned booster (from the shop, spin or sign-in) is used first, shown as a green ×count badge. Otherwise it is bought with coins (`BOOSTERS` in `config.js`). Either is taken only when it does something. Buttons dim when unaffordable or unavailable.
   - **+1 slot (80):** the VIP socket works as a cannon slot for the rest of the level. Once per level. Tapping the VIP socket does the same as this button.
@@ -179,7 +182,9 @@ tests/              node:test tests for the rules and the offline file list
   - Colour symbols (on by default, Settings switch): each colour also has a shape, drawn on crates, cannons, dragon segments and the coming-next strip.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
 - **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them. A win writes back (`settleWin`), and a loss adds only its kept coins (`settleLoss`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
-- **Level map:** the trail climbs upward from level 1 at the bottom. Every level up to the furthest one can be played or replayed, and at least the next `META.mapPreviewLevels` levels show locked, filled out to the end of their chapter. Each stop shows its best stars. A level a win has just opened pops in with a chime. A big Play button for the furthest level stays in view.
+- **Loading screen:** on opening the app, a beach picture shows the dragon standing tall beside the princess, both in holiday flower leis (her gown beach teal), with the title and a bar that fills over about 2 seconds (`SPLASH_TIME_MS`). A tap skips it. The home screen is ready underneath.
+- **Home screen:** shows only the level the player is up to: the chapter, the princess (worried before a boss), the level number with a Boss badge, the stars collected and a big **Play** button (decided, like a single page of the story). A small **Past levels** button opens the map for replays and star chests, with a **‹ Back** button; it and the Play tab get a dot when a star chest is ready. Level dialogs say **Home** instead of Back to map.
+- **Level map (Past levels):** the trail climbs upward from level 1 at the bottom. Every level up to the furthest one can be played or replayed, and at least the next `META.mapPreviewLevels` levels show locked, filled out to the end of their chapter. Each stop shows its best stars. A level a win has just opened pops in with a chime. A big Play button for the furthest level stays in view.
 - **Chapters and star chests** (`src/game/chests.js`, `CHAPTERS` in `config.js`): every 10 levels are a chapter with its own name and scenery, ending on the boss. Each chapter has a star chest that fills with the best stars from its levels. At 20 of its 30 stars it opens once, for 150 coins and a booster that changes from chapter to chapter. Opened chests are saved (`openedChests`).
 - **Countdowns:** once today's spin or sign-in reward is used, the screen counts down to local midnight, when both reset.
 - **Daily spin:** one free spin per calendar day for a prize from `META.spinPrizes` (coins or a booster). "Watch an ad" is a stub that only shows a toast.
@@ -256,6 +261,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 8. **Dragons (done):** a new head (long skull, heavy brow, swept-back horns, spiky frill, slit-pupil eye, fangs, whisker), segments drawn as dragon scales (also in the coming-next strip), and a hit pulls the head end back one space (decided: a full space, Clear a colour pulls back too, one slate-blue head colour for both dragons). Dragon speeds were retuned with the playtest bots to keep the same challenge.
 9. **Plazas (done):** every level has its own plaza: four spots for the girl, sand or grass, a faint track on some levels, six path shapes, and one dragon on levels 1–10, then a mix with two on bosses (decided). From the original game's clip: dragons follow a set route there, but no track is drawn.
 10. **Cannons and the princess (done):** real cannons that aim, recoil and smoke; crates with 2–5 shots that still add up to the dragons; a new princess with four moods, and her lines at the start and end of a level and when hit.
+11. **Loading and home screens (done):** a 2-second loading screen you can tap to skip, with our own dragon and princess dressed for the beach; a home screen with only the current level; the map moved behind a small Past levels button (decided).
 
 ## Acceptance checks
 
