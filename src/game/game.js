@@ -1,6 +1,6 @@
 // The game's rules: state, player actions and the update loop.
-// Plain data in, plain data out: no DOM, no canvas, no timers.
-// The UI calls the actions and `update`, then reads `game.events` (see events.js).
+// Plain data in, plain data out: no DOM, no canvas, no timers. The UI calls the
+// actions and `update`, then reads `game.events` (see events.js).
 
 import { DRAGON, HINTS, PLAZA, RULES, SLOTS, STARS, levelSeed } from './config.js';
 import { canLeave, describeBlock, pushFromTunnels, removeTopCrate, topCrate, withoutEmptyTunnels } from './board.js';
@@ -11,6 +11,7 @@ import { closeGaps, createDragon, dangerAmount, hasReachedGirl, headPosition, is
 import { emit } from './events.js';
 import { noteActivity, updateHint } from './hints.js';
 import { createLevel } from './level.js';
+import { revealFreeCrates } from './mystery.js';
 import { createPlaza } from './plaza.js';
 import { emptyBoosterStock } from './meta.js';
 import { firstEventDelay, unjamCannon, updateRandomEvents } from './random-events.js';
@@ -86,7 +87,7 @@ export function tapCrate(game, col, row) {
   }
 
   removeTopCrate(game.grid, crate);
-  updateTunnels(game); // the next crate fills the mouth at once, so nothing slips past it
+  updateBoard(game); // the next crate fills the mouth at once, so nothing slips past it
   const route = crateRoute(crate, slotIndex);
   const time = routeTime(route);
   game.slots[slotIndex].cannon = createCannon(crate.color, time, crate.shots);
@@ -132,7 +133,7 @@ export function update(game, dt, random = Math.random) {
   updateCannons(game, dt);
   updateShots(game, dt);
   updateFlyingCrates(game, dt);
-  updateTunnels(game);
+  updateBoard(game);
   updateHint(game, dt);
   checkForWin(game, dt);
 }
@@ -174,12 +175,13 @@ function attackGirl(game, dragon) {
   }
 }
 
-/** A tunnel pushes its next crate out as soon as its mouth is clear; an emptied tunnel is gone. */
-function updateTunnels(game) {
+/** Tunnels push out their next crate when their mouth is clear (an emptied one is gone), and freed mystery crates show. */
+function updateBoard(game) {
   for (const { tunnel, crate } of pushFromTunnels(game.grid, game.tunnels)) {
     emit(game, 'tunnel-push', { crate, from: { col: tunnel.col, row: tunnel.row } });
   }
   game.tunnels = withoutEmptyTunnels(game.tunnels);
+  revealFreeCrates(game);
 }
 
 function updateFlyingCrates(game, dt) {

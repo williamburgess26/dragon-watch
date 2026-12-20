@@ -60,13 +60,13 @@ function shuffleBoard(game, random) {
 
 /** Deals the crates' colours and shots out again among the same crates. */
 function swapContents(crates, random) {
-  const contents = shuffle(crates.map(({ color, shots }) => ({ color, shots })), random);
+  const contents = shuffle(crates.map(({ color, shots, isHidden }) => ({ color, shots, isHidden })), random);
   crates.forEach((crate, i) => Object.assign(crate, contents[i]));
 }
 
 /** Each crate's colour and shots, so a rebuilt board keeps what it holds. */
 function crateContents(grid) {
-  return allCrates(grid).map(({ color, shots }) => ({ color, shots }));
+  return allCrates(grid).map(({ color, shots, isHidden }) => ({ color, shots, isHidden }));
 }
 
 /** Places crates with these contents on a fresh grid, round the tunnels, built the same always-clearable way as a level. */
@@ -75,8 +75,8 @@ function rebuildBoard(game, contents, random) {
     const grid = createGrid();
     const crates = placeCrates(grid, contents.length, game.pileSettings, random, game.tunnels);
     if (crates.length < contents.length || !isClearable(grid, game.tunnels)) continue;
-    shuffle([...contents], random).forEach(({ color, shots }, i) => {
-      Object.assign(crates[i], { color, shots });
+    shuffle([...contents], random).forEach((content, i) => {
+      Object.assign(crates[i], content);
     });
     game.grid = grid;
     return true;

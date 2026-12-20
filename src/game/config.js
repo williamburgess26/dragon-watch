@@ -10,6 +10,8 @@ export const GRID = { cols: 7, rows: 9, maxLayers: 2 };
 // stacked two high; from tunnelsFrom a third have tunnels; late bosses mix both.
 export const BOARDS = { stacksFrom: 11, tunnelsFrom: 21, stackedChance: 1 / 3, tunnelChance: 1 / 3, tunnelCounts: [1, 2], tunnelSizes: [3, 6], attempts: 40, orderSpread: 3 };
 // orderSpread: segments come roughly in the order their crates come free, give or take this many waves (see level.js).
+// Mystery crates (mystery.js): from `from`, levels have them by `chance`; then each crate not yet free is hidden by `share`.
+export const MYSTERY = { from: 15, chance: 1 / 2, share: 0.3 };
 
 // How the pile grows with the level: more stacking (on stacked boards) and more diagonals.
 export const PILE = {

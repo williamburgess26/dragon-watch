@@ -1,5 +1,5 @@
 // Visual-only effects driven by game events: particle bursts, rings when a crate launches,
-// lands or a shot hits, cannon aim, muzzle smoke and sparks, coins flying up to the counter, crate shakes, the outline on
+// shows its colour (mystery crates), lands or a shot hits, cannon aim, muzzle smoke and sparks, coins flying up to the counter, crate shakes, the outline on
 // whatever blocks a tapped crate, crates sliding out of tunnels, and the hit flash. Nothing here affects the rules.
 
 import { COLORS } from '../game/config.js';
@@ -44,7 +44,7 @@ export function applyEvent(effects, event) {
   if (type === 'burst') spawnBurst(effects, event.x, event.y, COLORS[event.color].fill, 10);
   if (type === 'shake') effects.shakes.set(event.crate, 1);
   if (type === 'shake') showBlock(effects, event);
-  if (type === 'crate-launched') effects.rings.push({ crate: event.crate, color: COLORS[event.crate.color].fill, life: 1 });
+  if (type === 'crate-launched' || type === 'crate-revealed') effects.rings.push({ crate: event.crate, color: COLORS[event.crate.color].fill, life: 1 });
   if (type === 'shot') fireCannon(effects, event);
   if (type === 'cannon-ready') effects.aims.delete(event.slotIndex);
   if (type === 'cannon-ready') effects.rings.push({ x: event.x, y: event.y, color: COLORS[event.color].fill, life: 1 });

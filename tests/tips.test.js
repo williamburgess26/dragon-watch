@@ -30,8 +30,8 @@ test('the stacked and tunnel tips wait for a level with that kind of board', () 
   const seen = ['arrows', 'boosters', 'two-dragons'];
   assert.equal(levelTip(12, seen), null, 'level 12 is flat');
   assert.equal(levelTip(13, seen).id, 'stacked');
-  assert.equal(levelTip(28, [...seen, 'stacked']), null, 'no tunnels on level 28');
-  assert.equal(levelTip(29, [...seen, 'stacked']).id, 'tunnels');
+  assert.equal(levelTip(28, [...seen, 'stacked', 'mystery']), null, 'no tunnels on level 28');
+  assert.equal(levelTip(29, [...seen, 'stacked', 'mystery']).id, 'tunnels');
 });
 
 test('event tips come once, the first time their event happens', () => {

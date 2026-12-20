@@ -1,6 +1,7 @@
 // One crate, drawn as a chunky toy block: a dark outline round the whole block, a darker
 // side face below the top, and bevelled edges (light top and left, dark bottom and right)
 // so each crate reads as a solid box. The arrow has a dark shadow so it stands out.
+// A mystery crate is black, with no colour symbol and a gold "?" in place of its shots.
 
 import { COLORS } from '../game/config.js';
 import { DIRECTIONS } from '../game/board.js';
@@ -13,6 +14,8 @@ const PALETTE = {
   darkEdge: '#00000030',
   gloss: '#ffffffb3',
   covered: '#1a17308c',
+  mystery: { fill: '#3b3550', shade: '#1e1a2c' },
+  mark: '#ffe27a',
 };
 
 // All as a share of the crate's size.
@@ -36,9 +39,9 @@ function blockShape(x, y, size) {
   return { left, top, width, faceHeight: width - size * DEPTH };
 }
 
-/** `crate` needs its colour and shots; the options say what to show on its face. */
-export function drawCrate(ctx, x, y, size, { color, shots }, { direction = null, showSymbol = false, showShots = false } = {}) {
-  const { fill, shade } = COLORS[color];
+/** `crate` needs its colour and shots (and isHidden for a mystery crate); the options say what to show on its face. */
+export function drawCrate(ctx, x, y, size, { color, shots, isHidden }, { direction = null, showSymbol = false, showShots = false } = {}) {
+  const { fill, shade } = isHidden ? PALETTE.mystery : COLORS[color];
   const { left, top, width, faceHeight } = blockShape(x, y, size);
   const outline = Math.max(MIN_OUTLINE, size * OUTLINE);
   const radius = size * CORNER;
@@ -59,7 +62,7 @@ export function drawCrate(ctx, x, y, size, { color, shots }, { direction = null,
   const centerX = left + width / 2;
   const centerY = top + faceHeight / 2;
   // The symbol is a large darker emblem under the arrow, so no arrow direction hides it.
-  if (showSymbol) {
+  if (showSymbol && !isHidden) {
     ctx.globalAlpha = SYMBOL_OPACITY;
     drawColorSymbol(ctx, color, centerX, centerY, size * SYMBOL_SIZE, { fill: shade });
     ctx.globalAlpha = 1;
@@ -69,14 +72,14 @@ export function drawCrate(ctx, x, y, size, { color, shots }, { direction = null,
     arrow(ctx, centerX, centerY + size * ARROW_SHADOW, angle, size * ARROW_LENGTH, PALETTE.ink);
     arrow(ctx, centerX, centerY, angle, size * ARROW_LENGTH);
   }
-  if (showShots && shots) drawShotBadge(ctx, left + width, top, size, shots);
+  if (showShots && shots) drawShotBadge(ctx, left + width, top, size, isHidden ? '?' : String(shots), isHidden ? PALETTE.mark : '#fff');
 }
 
-/** A small dark badge on the top-right corner: how many shots the crate's cannon gets. */
-function drawShotBadge(ctx, x, y, size, shots) {
+/** A small dark badge on the top-right corner: how many shots the crate's cannon gets, or "?". */
+function drawShotBadge(ctx, x, y, size, label, color) {
   const radius = Math.max(6, size * BADGE_SIZE);
   circle(ctx, x - radius * 0.55, y + radius * 0.55, radius, { fill: PALETTE.ink, stroke: '#fff', lineWidth: Math.max(1, radius * 0.18) });
-  text(ctx, String(shots), x - radius * 0.55, y + radius * 0.6, { size: radius * 1.3, color: '#fff' });
+  text(ctx, label, x - radius * 0.55, y + radius * 0.6, { size: radius * 1.3, color });
 }
 
 /** The dark wash over a crate that is covered by the one above it. */

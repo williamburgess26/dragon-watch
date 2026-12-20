@@ -11,6 +11,7 @@ const COMBO_STEPS = [0, 2, 4, 5, 7, 9, 11, 12]; // semitones: each hit in a comb
 /** Which sound (and vibration of the same name) each game event plays. */
 export const EVENT_SOUNDS = {
   'crate-launched': 'launch',
+  'crate-revealed': 'reveal',
   shake: 'blocked',
   shot: 'shot',
   'segment-hit': 'hit',

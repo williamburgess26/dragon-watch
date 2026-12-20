@@ -11,6 +11,7 @@ const HOW_TO_PLAY = [
   'Tap a crate to send it out the way its arrow points. It only goes if nothing is in its way.',
   'Any crate in the way blocks, and diagonal crates can\'t squeeze between corners. Only the top crate of a stack can move.',
   'Tunnels push out their next crate whenever the space at their mouth is clear.',
+  'Black mystery crates show their colour and shots once their way out is clear.',
   'Each crate becomes a cannon that shoots dragon segments of its colour.',
   'Clear every segment before a dragon reaches the girl. Each one that reaches her costs a heart.',
   "Win with all 3 hearts for 3 stars. Stars fill each chapter's star chest.",

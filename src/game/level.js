@@ -2,6 +2,7 @@
 
 import { BOARDS, CRATE_SHOTS, levelSettings } from './config.js';
 import { clearingWaves, pushFromTunnels } from './board.js';
+import { hideCrates } from './mystery.js';
 import { boardKind, buildPile } from './pile.js';
 import { randomInt, shuffle } from './util.js';
 
@@ -16,6 +17,7 @@ export function createLevel(level, random = Math.random, dragonCount = 2) {
   assignShots(crates, level, random);
   const order = freeingOrder(grid, tunnels, random);
   pushFromTunnels(grid, tunnels);
+  hideCrates(grid, tunnels, level);
   return { settings, grid, tunnels, crates, dragonColors: dealSegments(order, dragonCount) };
 }
 

@@ -1,7 +1,8 @@
 // "New!" tips that explain a mechanic the first time it matters. Each is shown once
 // per player: on a level's intro card, or when its event first happens mid-level.
 
-import { BOARDS, PLAZA, levelKind } from './config.js';
+import { BOARDS, MYSTERY, PLAZA, levelKind } from './config.js';
+import { hasMysteryCrates } from './mystery.js';
 import { boardKind } from './pile.js';
 
 /** The guided first level counts as a tip too, so it only runs once. */
@@ -34,6 +35,13 @@ export const TIPS = [
     text: 'Some crates sit two high. Only the top one can move; the one under it is free once it goes.',
   },
   {
+    id: 'mystery',
+    fromLevel: MYSTERY.from,
+    needsMystery: true,
+    title: 'Mystery crates',
+    text: 'Black crates hide their colour and shots. Clear the way out of one and it shows what it holds.',
+  },
+  {
     id: 'tunnels',
     fromLevel: BOARDS.tunnelsFrom,
     boards: ['tunnels', 'mixed'],
@@ -56,11 +64,12 @@ export const TIPS = [
 
 /**
  * The first unseen tip for this level's intro, or null. One at a time, so nobody gets a wall
- * of text. A tip about a kind of board waits for a level with that board.
+ * of text. A tip about a kind of board, or mystery crates, waits for a level that has them.
  */
 export function levelTip(level, seenTips) {
   const board = boardKind(level, levelKind(level));
-  const fits = (tip) => tip.fromLevel <= level && (!tip.boards || tip.boards.includes(board));
+  const hasBoard = (tip) => !tip.boards || tip.boards.includes(board);
+  const fits = (tip) => tip.fromLevel <= level && hasBoard(tip) && (!tip.needsMystery || hasMysteryCrates(level));
   return TIPS.find((tip) => tip.fromLevel && fits(tip) && !seenTips.includes(tip.id)) ?? null;
 }
 

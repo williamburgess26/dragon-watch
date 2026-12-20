@@ -13,6 +13,10 @@ const SPIN_TICKS = 40;
 export const SOUNDS = {
   tap: [{ wave: 'sine', frequency: 620, endFrequency: 820, duration: 0.06, volume: 0.18 }],
   toggle: [{ wave: 'triangle', frequency: 880, duration: 0.07, volume: 0.22 }],
+  reveal: [
+    { wave: 'sine', frequency: 700, endFrequency: 1400, duration: 0.12, volume: 0.16 },
+    { wave: 'triangle', frequency: 1400, duration: 0.08, volume: 0.1, delay: 0.1 },
+  ],
   launch: [
     { wave: 'triangle', frequency: 280, endFrequency: 760, duration: 0.14, volume: 0.3 },
     { wave: 'noise', frequency: 2400, endFrequency: 600, duration: 0.12, volume: 0.08 },

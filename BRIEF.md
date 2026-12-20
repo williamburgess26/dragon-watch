@@ -78,6 +78,7 @@ src/game/           rules, no DOM
   util.js           seeded random, shuffle, lerp, easing
   board.js          crate stacks, tunnels, 8 arrow directions, "can this crate leave?", what blocks it, clearing waves
   pile.js           the board kind for each level (flat, stacked, tunnels, mixed) and placing crates and tunnels
+  mystery.js        which levels have mystery crates, hiding them, and showing them once they come free
   crate-route.js    a freed crate's trip: out along its arrow, clockwise round the lane, up into its slot
   level.js          builds a level: the pile, colours, shots and the dragons' segments
   path.js           distance-along-a-path maths, smooth curves through waypoints
@@ -148,6 +149,7 @@ tests/              node:test tests for the rules and the offline file list
 - **Stacks:** at most 2 high. Only the top crate can be tapped; the one under it is shaded but its colour shows (no hidden crates, decided).
 - **Tunnels:** a tunnel sits in its own cell with a mouth on one straight side and holds 3–6 crates. Whenever the cell at its mouth is empty, its next crate slides out there at once (`pushFromTunnels`, also straight after a tap so nothing slips past). It shows the next crate's colour in its opening and how many are left, and is gone when empty. Its crates never point back into it.
 - **Board kinds by level (decided, `BOARDS` in `config.js`, `boardKind` in `pile.js`):** levels 1–10 are flat (one layer). From level 11 about a third are stacked; from level 21 about a third have 1–2 tunnels; the rest stay flat, the most common kind. Bosses from level 30 mix stacks and tunnels. Stacking and diagonal arrows grow a little each level (`PILE`). New tips explain stacks and tunnels on the first level that has them.
+- **Mystery crates (decided, `MYSTERY` in `config.js`, `mystery.js`):** from level 15, about half the levels hide about 30% of the crates that aren't free at the start. A mystery crate is black with a "?" on its face and on its shots badge, so its colour and shots are unknown. It shows them the moment its way out is clear (uncovered and nothing in its path), with a ring and a soft chime, so a crate is never tapped blind. Crates in tunnels are never hidden. The hint never points at a hidden crate, shuffle keeps crates hidden, and saves keep them. Hiding uses its own random numbers, so a level's layout and colours are the same with or without it.
 - **Difficulty curve (`DIFFICULTY` in `config.js`):** dragon speed and crate count rise each level, then level off (speed by about level 14, crates by level 8), so late levels stay fair.
   - Every 10th level is a **boss**: faster dragons and 6 more crates, with a Boss badge on the map and a warning on the intro.
   - The 5th of each ten is a **breather**: slower dragons and 9 fewer crates.
@@ -182,7 +184,7 @@ tests/              node:test tests for the rules and the offline file list
   - Coming next: a strip by each dragon's side of the screen shows the colours of its next `HINTS.upcomingCount` segments still off-screen.
   - Idle hint: after `HINTS.idleDelay` seconds without a move, a crate glows. It's one that can leave now, into a free socket, in the colour closest to the girl that loaded cannons don't already cover (`findHintCrate`). Any tap hides it. No hint when there's no such crate.
   - Guided level 1: until the first win, level 1's intro lists the three steps and the hint comes after `HINTS.tutorialDelay` seconds.
-  - "New!" tips (`src/game/tips.js`): blocking on level 2, boosters on level 4, two dragons on level 11, stacks on the first stacked level and tunnels on the first tunnel level, one per intro. The first full cannon bar or jammed cannon pauses for a short tip. Each tip shows once, and seen tips are saved (`seenTips`). Saves from before tips skip the guided level if past level 1.
+  - "New!" tips (`src/game/tips.js`): blocking on level 2, boosters on level 4, two dragons on level 11, stacks on the first stacked level, mystery crates on the first level that has them and tunnels on the first tunnel level, one per intro. The first full cannon bar or jammed cannon pauses for a short tip. Each tip shows once, and seen tips are saved (`seenTips`). Saves from before tips skip the guided level if past level 1.
   - Colour symbols (on by default, Settings switch): each colour also has a shape, drawn on crates, cannons, dragon segments and the coming-next strip.
 - **Fixed boards:** each level number always builds the same board (`levelSeed` in `config.js`), so retries and replays are the same puzzle.
 - **Progress between levels (meta):** coins, owned boosters, best stars and the furthest level live in `meta` (`src/game/meta.js`). A level starts from a copy of them. A win writes back (`settleWin`), and a loss adds only its kept coins (`settleLoss`). So a loss, a restart or going back to the map costs nothing, and coins and boosters spent in a lost attempt come back.
@@ -270,6 +272,7 @@ The plan, in batches. The decisions William made are noted where they apply.
 12. **No ice storms (done):** removed for good (decided); jams stay as the one random event, now every 28–44 s, and two dragons each move at 80% speed so two-dragon levels stay fair without the freezes that used to slow them.
 13. **Crate rework (done):** any crate in the way blocks (no flying over, no corner squeezes), flat boards to start, stacks of 2 from level 11 and tunnels from level 21 on about a third of levels each, segment colours dealt in the order crates come free. Tested in `tests/board.test.js` and `tests/tunnels.test.js`.
 14. **Clearer blocking (done):** grid tiles in place of corner dots, and a red path and outline after a blocked tap (`board-grid.js`, `describeBlock`). Tested in `tests/help.test.js` and `tests/effects.test.js`.
+15. **Mystery crates (done):** black "?" crates from level 15 that show their colour and shots once their way out is clear. Tested in `tests/mystery.test.js`.
 
 ## Acceptance checks
 
