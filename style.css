@@ -10,9 +10,7 @@
 :root {
   color-scheme: light dark;
   --stage: #2b2f55;
-  --page: light-dark(#ece7f6, #15131f);
   --ink: light-dark(#241f3a, #ece8f8);
-  --muted: light-dark(#5d5779, #a8a2c4);
   --card: #fff8ec;
   --card-ink: #2a2440;
   --font: Fredoka, system-ui, sans-serif;
@@ -24,64 +22,40 @@
 
 body {
   margin: 0;
-  background: var(--page);
   color: var(--ink);
   font: 16px/1.5 var(--font);
-  overflow-x: clip;
 }
 
-header { max-width: 520px; margin: auto; padding: 14px 16px 8px; }
-h1 { margin: 0; font-size: 32px; line-height: 1.05; }
-header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+/* The page is only the game: it fills the screen, in a browser tab or as the Home Screen
+   app, and the safe-area insets keep it clear of the status bar and home indicator. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* Side scenery for screens wider than the game, such as an iPad or a computer: a tower and
+     dunes on each side, clouds, and the plaza's sky-to-sand colours. Drawn here, so nothing to load. */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 600'%3E%3Cg%3E%3Cpath d='M0 400 Q130 330 300 420 V600 H0Z' fill='%23e9b96a'/%3E%3Crect x='60' y='250' width='74' height='230' fill='%23c98a4e'/%3E%3Cpath d='M56 250 h14 v-16 h12 v16 h14 v-16 h12 v16 h14 v-16 h12 v16 h4 v10 h-82Z' fill='%23b0743c'/%3E%3Cpath d='M48 236 L97 172 L146 236Z' fill='%238a6bff'/%3E%3Cpath d='M97 172 V140 L124 149 L97 158' fill='%23ff6b5b'/%3E%3Crect x='86' y='296' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Crect x='86' y='372' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Cpath d='M0 480 Q170 430 300 500 V600 H0Z' fill='%23eec27e'/%3E%3Ccircle cx='210' cy='470' r='18' fill='%2362c95a'/%3E%3Ccircle cx='232' cy='478' r='14' fill='%234fb84a'/%3E%3C/g%3E%3C/svg%3E") left bottom / auto 62% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 600'%3E%3Cg transform='translate(300 0) scale(-1 1)'%3E%3Cpath d='M0 400 Q130 330 300 420 V600 H0Z' fill='%23e9b96a'/%3E%3Crect x='60' y='250' width='74' height='230' fill='%23c98a4e'/%3E%3Cpath d='M56 250 h14 v-16 h12 v16 h14 v-16 h12 v16 h14 v-16 h12 v16 h4 v10 h-82Z' fill='%23b0743c'/%3E%3Cpath d='M48 236 L97 172 L146 236Z' fill='%238a6bff'/%3E%3Cpath d='M97 172 V140 L124 149 L97 158' fill='%23ff6b5b'/%3E%3Crect x='86' y='296' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Crect x='86' y='372' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Cpath d='M0 480 Q170 430 300 500 V600 H0Z' fill='%23eec27e'/%3E%3Ccircle cx='210' cy='470' r='18' fill='%2362c95a'/%3E%3Ccircle cx='232' cy='478' r='14' fill='%234fb84a'/%3E%3C/g%3E%3C/svg%3E") right bottom / auto 62% no-repeat,
+    radial-gradient(ellipse 9% 3% at 14% 16%, #fff 98%, transparent),
+    radial-gradient(ellipse 7% 2.5% at 88% 24%, #fff 98%, transparent),
+    radial-gradient(ellipse 6% 2% at 80% 9%, #ffffffcc 98%, transparent),
+    linear-gradient(#a6dcea, #f4dca6 62%, #eec27e);
+}
 
 /* Portrait play area. The canvas fills it; the game lays itself out to whatever size it gets. */
 .game {
   position: relative;
-  height: clamp(520px, calc(100dvh - 110px), 880px);
+  width: min(100%, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16));
   aspect-ratio: 9 / 16;
-  max-width: calc(100% - 16px);
-  margin: 0 auto 16px;
-  border-radius: 22px;
   overflow: hidden;
   background: var(--stage);
-  box-shadow: 0 10px 40px #0003;
-}
-
-/* Installed Home Screen app: no page text, the game fills the screen, and the
-   safe-area insets keep it clear of the status bar and home indicator. */
-@media (display-mode: standalone) {
-  html,
-  body {
-    height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
-  body {
-    display: grid;
-    place-items: center;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    /* Side scenery for screens wider than the game, such as an iPad: a tower and dunes on
-       each side, clouds, and the plaza's sky-to-sand colours. Drawn here, so nothing to load. */
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 600'%3E%3Cg%3E%3Cpath d='M0 400 Q130 330 300 420 V600 H0Z' fill='%23e9b96a'/%3E%3Crect x='60' y='250' width='74' height='230' fill='%23c98a4e'/%3E%3Cpath d='M56 250 h14 v-16 h12 v16 h14 v-16 h12 v16 h14 v-16 h12 v16 h4 v10 h-82Z' fill='%23b0743c'/%3E%3Cpath d='M48 236 L97 172 L146 236Z' fill='%238a6bff'/%3E%3Cpath d='M97 172 V140 L124 149 L97 158' fill='%23ff6b5b'/%3E%3Crect x='86' y='296' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Crect x='86' y='372' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Cpath d='M0 480 Q170 430 300 500 V600 H0Z' fill='%23eec27e'/%3E%3Ccircle cx='210' cy='470' r='18' fill='%2362c95a'/%3E%3Ccircle cx='232' cy='478' r='14' fill='%234fb84a'/%3E%3C/g%3E%3C/svg%3E") left bottom / auto 62% no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 600'%3E%3Cg transform='translate(300 0) scale(-1 1)'%3E%3Cpath d='M0 400 Q130 330 300 420 V600 H0Z' fill='%23e9b96a'/%3E%3Crect x='60' y='250' width='74' height='230' fill='%23c98a4e'/%3E%3Cpath d='M56 250 h14 v-16 h12 v16 h14 v-16 h12 v16 h14 v-16 h12 v16 h4 v10 h-82Z' fill='%23b0743c'/%3E%3Cpath d='M48 236 L97 172 L146 236Z' fill='%238a6bff'/%3E%3Cpath d='M97 172 V140 L124 149 L97 158' fill='%23ff6b5b'/%3E%3Crect x='86' y='296' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Crect x='86' y='372' width='22' height='34' rx='11' fill='%232b2f55'/%3E%3Cpath d='M0 480 Q170 430 300 500 V600 H0Z' fill='%23eec27e'/%3E%3Ccircle cx='210' cy='470' r='18' fill='%2362c95a'/%3E%3Ccircle cx='232' cy='478' r='14' fill='%234fb84a'/%3E%3C/g%3E%3C/svg%3E") right bottom / auto 62% no-repeat,
-      radial-gradient(ellipse 9% 3% at 14% 16%, #fff 98%, transparent),
-      radial-gradient(ellipse 7% 2.5% at 88% 24%, #fff 98%, transparent),
-      radial-gradient(ellipse 6% 2% at 80% 9%, #ffffffcc 98%, transparent),
-      linear-gradient(#a6dcea, #f4dca6 62%, #eec27e);
-  }
-  header,
-  .how {
-    display: none;
-  }
-  .game {
-    height: auto;
-    width: min(100%, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16));
-    max-width: none;
-    margin: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
 }
 
 #game-canvas {
@@ -134,9 +108,6 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 }
 .banner[hidden],
 .menu[hidden] ~ .banner { display: none; }
-
-.how { max-width: 520px; margin: 0 auto 32px; padding: 0 16px; color: var(--muted); font-size: 15px; }
-.how b { color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -21,11 +21,6 @@
   <link rel="stylesheet" href="menu-panels.css">
 </head>
 <body>
-  <header>
-    <h1>Dragon Watch</h1>
-    <p>A colour-match puzzle: free the crates, load the cannons and keep the dragons away from her.</p>
-  </header>
-
   <main class="game">
     <canvas id="game-canvas" aria-label="Game"></canvas>
     <div id="splash" class="splash" hidden>
@@ -39,10 +34,6 @@
     <div id="toast" role="status"></div>
     <div id="overlay"><div id="dialog" class="dialog" role="dialog" aria-modal="true"></div></div>
   </main>
-
-  <section class="how">
-    <p><b>How it plays:</b> tap a crate to slide it out the way its arrow points, straight or diagonal, only if no crate is in the way (a diagonal crate can't squeeze between two crates whose corners touch). On some levels crates are stacked two high and only the top one can move; on others tunnels push out their next crate whenever the space at their mouth is clear. A freed crate flies up into the first free slot as a cannon with the number of shots shown on the crate, and fires at segments of its colour. Colours the dragons aren't showing just sit in their slots. If a dragon reaches her, she loses a heart and the dragon is knocked back. Lose all 3 and the level is lost. Clear every segment to win. Locked slots cost 100 coins, and you earn 1 coin per segment. Spend coins on boosters in the plaza corners: an extra slot, a shuffle, a freeze or clearing a colour. From level 2, watch out for jammed cannons: tap one to fix it. Sound and vibration can be switched off with the gear button.</p>
-  </section>
 
   <script type="module" src="src/main.js"></script>
 </body>

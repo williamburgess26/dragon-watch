@@ -42,7 +42,7 @@ This folder is the starting point. The first draft is already rebuilt as a clean
 ## Project structure
 
 ```
-index.html          page shell: canvas, dialog, toast, Home Screen tags
+index.html          page shell: just the game (canvas, splash, menu, dialog, toast) and Home Screen tags
 style.css           page styles, toast, update banner, full-screen Home Screen layout and its iPad side scenery
 dialog.css          dialog styles: card, buttons, stars, tips, reward pictures
 menu.css            home screen styles: top bar and screen frame
@@ -229,7 +229,7 @@ tests/              node:test tests for the rules and the offline file list
      - add `viewport-fit=cover` to the viewport, with `env(safe-area-inset-*)` padding so nothing sits under the iPad's status bar or home indicator
    - **Offline:** add `service-worker.js` that caches every file the game needs (page, CSS, all `src/` modules, icons) on install and serves them cache-first. Version the cache name, for example `dragon-watch-v1`, and delete old caches on activate, so a new release replaces the old one. Register it from `src/main.js` only when `'serviceWorker' in navigator`.
    - **Font offline:** the Google Font won't be available offline. Either self-host Fredoka (woff2 in `fonts/`, licensed under the SIL Open Font License) or accept the system-font fallback. Self-hosting is preferred.
-   - **Full-screen layout:** when running as a Home Screen app (`display-mode: standalone`), hide the page header and "How it plays" text and let the game fill the screen.
+   - **Full-screen layout:** the page is only the game (decided): no title or "How it plays" text, in a browser tab or as a Home Screen app. The game fills the screen at 9:16 with beach scenery round it on wider or taller screens. How to play lives in Settings.
    - **Docs:** add the install steps to `README.md`, covering how to publish an update and the cache-version bump.
    - **Done when:**
      - William can add it to his iPad Home Screen.
